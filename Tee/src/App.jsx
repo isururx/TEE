@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Login from "./auth/Login.jsx";
 import ForgotPassword from "./auth/ForgotPassword.jsx";
 import CreateAccountUser from "./auth/CreateAccountUser.jsx";
+import UserManagement from "./auth/UserManagement.jsx";
+import CompleteProfile from "./auth/CompleteProfile.jsx";
 import UserProfile from "./auth/UserProfile.jsx";
 import UserProfileForAdmin from "./auth/UserProfileForAdmin.jsx";
 import TwoStepVerification from "./auth/TwoStepVerification.jsx";
@@ -25,150 +28,390 @@ import WorkerManagement from "./worker_block/worker_management.jsx";
 import WorkerMyTasks from "./worker_block/WorkerMyTasks.jsx";
 import { getStoredRole } from "./common components/sidebars/RoleSidebar.jsx";
 
+const PAGE_ROUTE_MAP = {
+  login: "/login",
+  welcomePage: "/login",
+  welcome: "/login",
+  workerLogin: "/login",
+  forgotPassword: "/forgot-password",
+  "forgot-password": "/forgot-password",
+  twoStepVerification: "/verify-2fa",
+  verification: "/verify-2fa",
+  otp: "/verify-2fa",
+  otpResent: "/otp-resent",
+  createAccount: "/register",
+  completeProfile: "/complete-profile",
+  "complete-profile": "/complete-profile",
+  createAccountStaff: "/users",
+  users: "/users",
+  profile: "/profile",
+  userProfileForAdmin: "/admin/profile",
+  adminProfile: "/admin/profile",
+  dashboard: "/dashboard",
+  adminDashboard: "/admin-dashboard",
+  managerDashboard: "/manager-dashboard",
+  "mobile-dashboard": "/manager-dashboard",
+  supervisorDashboard: "/supervisor-dashboard",
+  "supervisor-dashboard": "/supervisor-dashboard",
+  supervisor: "/supervisor-dashboard",
+  "mobile-supervisor-dashboard": "/supervisor-dashboard",
+  workerDashboard: "/worker-dashboard",
+  "worker-dashboard": "/worker-dashboard",
+  worker: "/worker-dashboard",
+  myTasks: "/my-tasks",
+  MyTasks: "/my-tasks",
+  workerTasks: "/my-tasks",
+  "worker-tasks": "/my-tasks",
+  detection: "/detection",
+  analytics: "/analytics",
+  StateAnalytics: "/analytics",
+  BlockManagement: "/blocks",
+  BlockDetail: "/blocks/detail",
+  WorkerManagement: "/workers",
+  workers: "/workers",
+  TaskManagement: "/tasks",
+  tasks: "/tasks",
+  attendance: "/attendance",
+  inventory: "/inventory",
+  suppliers: "/suppliers",
+  activityLogs: "/activity-logs",
+  "activity-logs": "/activity-logs",
+  logs: "/activity-logs",
+};
+
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/forgot-password",
+  "/verify-2fa",
+  "/otp-resent",
+  "/register",
+]);
+
+const OPERATIONS_ROLES = ["admin", "manager", "supervisor"];
+const ALL_ROLES = ["admin", "manager", "supervisor", "worker"];
+
+function hasAuthSession() {
+  if (typeof window === "undefined") return false;
+  return Boolean(localStorage.getItem("token") || localStorage.getItem("access_token"));
+}
+
+function getCanonicalRole() {
+  const role = getStoredRole();
+  if (role.includes("admin")) return "admin";
+  if (role.includes("supervisor")) return "supervisor";
+  if (role.includes("worker") || role.includes("field")) return "worker";
+  return "manager";
+}
+
+function getRoleDashboardPath() {
+  const role = getCanonicalRole();
+  if (role === "admin") return "/admin-dashboard";
+  if (role === "supervisor") return "/supervisor-dashboard";
+  if (role === "worker") return "/worker-dashboard";
+  return "/manager-dashboard";
+}
+
+function resolveRoutePath(pageKey) {
+  if (!pageKey) return getRoleDashboardPath();
+  if (pageKey.startsWith("/")) return pageKey;
+  if (pageKey === "dashboard") return getRoleDashboardPath();
+  return PAGE_ROUTE_MAP[pageKey] || getRoleDashboardPath();
+}
+
+function PublicOnlyRoute({ children }) {
+  if (hasAuthSession()) {
+    return <Navigate to={getRoleDashboardPath()} replace />;
+  }
+  return children;
+}
+
+function RequireAuth({ allowedRoles = ALL_ROLES, allowIncomplete = false, children }) {
+  if (!hasAuthSession()) {
+    return <Navigate to="/login" replace />;
+  }
+  if (!allowIncomplete && localStorage.getItem("needs_profile_completion") === "true") {
+    return <Navigate to="/complete-profile" replace />;
+  }
+  const role = getCanonicalRole();
+  if (allowedRoles && !allowedRoles.includes(role)) {
+    return <Navigate to={getRoleDashboardPath()} replace />;
+  }
+  return children;
+}
+
 function App() {
-  const [currentPage, setCurrentPage] = useState("StateAnalytics");
-
-
+  const navigate = useNavigate();
+  const location = useLocation();
   const [isMobile, setIsMobile] = useState(
     typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
+
+  const handleNavigate = useCallback(
+    (pageKey) => {
+      const targetPath = resolveRoutePath(pageKey);
+      if (!hasAuthSession() && !PUBLIC_PATHS.has(targetPath)) {
+        navigate("/login", { replace: true });
+        return;
+      }
+      // Replace history entry when transitioning out of auth/public pages or logging out
+      const shouldReplace =
+        PUBLIC_PATHS.has(location.pathname) || targetPath === "/login";
+      navigate(targetPath, { replace: shouldReplace });
+    },
+    [location.pathname, navigate]
   );
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     const handleGlobalNavigate = (event) => {
-      if (event?.detail) setCurrentPage(event.detail);
+      if (event?.detail) {
+        handleNavigate(event.detail);
+      }
+    };
+    const handleStorageChange = () => {
+      if (!hasAuthSession()) {
+        navigate("/login", { replace: true });
+      }
     };
     window.addEventListener("resize", handleResize);
     window.addEventListener("tee-navigate", handleGlobalNavigate);
+    window.addEventListener("storage", handleStorageChange);
     return () => {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("tee-navigate", handleGlobalNavigate);
+      window.removeEventListener("storage", handleStorageChange);
     };
-  }, []);
+  }, [handleNavigate, navigate]);
 
-  const handleNavigate = (pageKey) => {
-    setCurrentPage(pageKey);
-  };
+  const homePath = hasAuthSession() ? getRoleDashboardPath() : "/login";
 
-  if (currentPage === "detection") {
-    return <DiseaseDetection onNavigate={handleNavigate} />;
-  }
+  return (
+    <Routes>
+      {/* Public Auth Routes (redirect logged-in users straight to their dashboard) */}
+      <Route path="/" element={<Navigate to={homePath} replace />} />
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute>
+            <Login key="login" onNavigate={handleNavigate} initialMode="login" />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <PublicOnlyRoute>
+            <Login key="register" onNavigate={handleNavigate} initialMode="register" />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/forgot-password"
+        element={
+          <PublicOnlyRoute>
+            <ForgotPassword onNavigate={handleNavigate} />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/verify-2fa"
+        element={
+          <PublicOnlyRoute>
+            <TwoStepVerification
+              onNavigate={handleNavigate}
+              email={localStorage.getItem("verification_email") || "your registered email"}
+            />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/otp-resent"
+        element={
+          <PublicOnlyRoute>
+            <OtpResent
+              onNavigate={handleNavigate}
+              onReturn={() => handleNavigate("twoStepVerification")}
+            />
+          </PublicOnlyRoute>
+        }
+      />
 
-  if (currentPage === "login" || currentPage === "welcomePage" || currentPage === "welcome" || currentPage === "workerLogin") {
-    return <Login onNavigate={handleNavigate} />;
-  }
+      {/* Role Dashboards */}
+      <Route
+        path="/dashboard"
+        element={<Navigate to={homePath} replace />}
+      />
+      <Route
+        path="/admin-dashboard"
+        element={
+          <RequireAuth allowedRoles={["admin"]}>
+            <AdminDashboard onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/manager-dashboard"
+        element={
+          <RequireAuth allowedRoles={["manager"]}>
+            {isMobile ? (
+              <ManagerDashboardMobile onNavigate={handleNavigate} />
+            ) : (
+              <ManagerDashboard onNavigate={handleNavigate} />
+            )}
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/supervisor-dashboard"
+        element={
+          <RequireAuth allowedRoles={["supervisor"]}>
+            {isMobile ? (
+              <SupervisorDashboardMobile onNavigate={handleNavigate} />
+            ) : (
+              <SupervisorDashboard onNavigate={handleNavigate} />
+            )}
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/worker-dashboard"
+        element={
+          <RequireAuth allowedRoles={["worker"]}>
+            <WorkerDashboard onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/my-tasks"
+        element={
+          <RequireAuth allowedRoles={["worker"]}>
+            <WorkerMyTasks onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
 
-  if (currentPage === "forgotPassword" || currentPage === "forgot-password") {
-    return <ForgotPassword onNavigate={handleNavigate} />;
-  }
+      {/* Shared Protected Routes */}
+      <Route
+        path="/complete-profile"
+        element={
+          <RequireAuth allowedRoles={ALL_ROLES} allowIncomplete>
+            <CompleteProfile onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/detection"
+        element={
+          <RequireAuth allowedRoles={ALL_ROLES}>
+            <DiseaseDetection onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <RequireAuth allowedRoles={ALL_ROLES}>
+            <UserProfile onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
 
-  if (currentPage === "twoStepVerification" || currentPage === "verification" || currentPage === "otp") {
-    return <TwoStepVerification onNavigate={handleNavigate} email={localStorage.getItem("verification_email") || "your registered email"} />;
-  }
+      {/* Operations & Management Routes */}
+      <Route
+        path="/analytics"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <StateAnalytics onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/blocks"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <BlockManagement onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/blocks/detail"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <BlockDetail onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/workers"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <WorkerManagement onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/tasks"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <TaskManagement onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/attendance"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <TrackAttendance onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/inventory"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <InventoryManagement onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/suppliers"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <SupplierManagement onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
 
-  if (currentPage === "otpResent") {
-    return <OtpResent onNavigate={handleNavigate} onReturn={() => handleNavigate("twoStepVerification")} />;
-  }
+      {/* Admin-only Routes */}
+      <Route
+        path="/users"
+        element={
+          <RequireAuth allowedRoles={["admin"]}>
+            <UserManagement onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/admin/profile"
+        element={
+          <RequireAuth allowedRoles={["admin"]}>
+            <UserProfileForAdmin onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/activity-logs"
+        element={
+          <RequireAuth allowedRoles={["admin"]}>
+            <ActivityLogs onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
 
-  if (currentPage === "createAccount" || currentPage === "createAccountStaff" || currentPage === "users") {
-    return <CreateAccountUser onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "profile") {
-    return <UserProfile onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "userProfileForAdmin" || currentPage === "adminProfile") {
-    return <UserProfileForAdmin onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "dashboard") {
-    const role = getStoredRole();
-    if (role.includes("worker") || role.includes("field")) {
-      return <WorkerMyTasks onNavigate={handleNavigate} />;
-    }
-    if (role.includes("admin")) {
-      return <AdminDashboard onNavigate={handleNavigate} />;
-    }
-    if (role.includes("supervisor")) {
-      if (isMobile) return <SupervisorDashboardMobile onNavigate={handleNavigate} />;
-      return <SupervisorDashboard onNavigate={handleNavigate} />;
-    }
-    if (role.includes("worker")) {
-      return <WorkerDashboard onNavigate={handleNavigate} />;
-    }
-    if (isMobile) return <ManagerDashboardMobile onNavigate={handleNavigate} />;
-    return <ManagerDashboard onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "adminDashboard") {
-    return <AdminDashboard onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "managerDashboard") {
-    if (isMobile) return <ManagerDashboardMobile onNavigate={handleNavigate} />;
-    return <ManagerDashboard onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "workerDashboard" || currentPage === "worker-dashboard" || currentPage === "worker") {
-    return <WorkerDashboard onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "WorkerManagement" || currentPage === "workers") {
-    return <WorkerManagement onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "mobile-dashboard") {
-    return <ManagerDashboardMobile onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "supervisorDashboard" || currentPage === "supervisor-dashboard" || currentPage === "supervisor") {
-    if (isMobile) {
-      return <SupervisorDashboardMobile onNavigate={handleNavigate} />;
-    }
-    return <SupervisorDashboard onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "mobile-supervisor-dashboard") {
-    return <SupervisorDashboardMobile onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "BlockManagement") {
-    return <BlockManagement onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "BlockDetail") {
-    return <BlockDetail onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "myTasks" || currentPage === "MyTasks" || currentPage === "workerTasks" || currentPage === "worker-tasks") {
-    return <WorkerMyTasks onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "TaskManagement" || currentPage === "tasks") {
-    const role = getStoredRole();
-    if (role.includes("worker")) {
-      return <WorkerDashboard onNavigate={handleNavigate} initialTab="tasks" />;
-    }
-    return <TaskManagement onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "attendance") {
-    return <TrackAttendance onNavigate={handleNavigate} />;
-  }
-  if (currentPage === "inventory") {
-    return <InventoryManagement onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "suppliers") {
-    return <SupplierManagement onNavigate={handleNavigate} />;
-  }
-
-  if (currentPage === "activityLogs" || currentPage === "activity-logs" || currentPage === "logs") {
-    return <ActivityLogs onNavigate={handleNavigate} />;
-  }
-
-  return <StateAnalytics onNavigate={handleNavigate} />;
+      {/* Fallback */}
+      <Route path="*" element={<Navigate to={homePath} replace />} />
+    </Routes>
+  );
 }
 
 export default App;
