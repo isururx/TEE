@@ -4,6 +4,7 @@ import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import BlockFormModal from "./block_form_modal.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 const teaVarieties = [
 	"Camellia sinensis var. assamica",
@@ -14,8 +15,8 @@ const teaVarieties = [
 	"TV-1",
 ];
 
-const BLOCKS_API_URL = "http://localhost:8000/api/blocks";
-const USERS_API_URL = "http://localhost:8000/api/users";
+const BLOCKS_API_URL = `${API_BASE_URL}/api/blocks`;
+const USERS_API_URL = `${API_BASE_URL}/api/users`;
 
 const emptyForm = {
 	id: "",
@@ -66,7 +67,7 @@ export default function BlockManagement({ onNavigate = () => {} }) {
 	useEffect(() => {
 		async function loadSupervisors() {
 			try {
-				const response = await fetch(`${USERS_API_URL}?role=Supervisor`);
+				const response = await authFetch(`${USERS_API_URL}?role=Supervisor`);
 				if (response.ok) {
 					const data = await response.json();
 					const list = Array.isArray(data) ? data : data.users ?? data.items ?? [];
@@ -88,7 +89,7 @@ export default function BlockManagement({ onNavigate = () => {} }) {
 			setError("");
 			try {
 				const url = query ? `${BLOCKS_API_URL}?search=${encodeURIComponent(query)}` : BLOCKS_API_URL;
-				const response = await fetch(url, { signal: controller.signal });
+				const response = await authFetch(url, { signal: controller.signal });
 				if (!response.ok) throw new Error("Unable to load plantation blocks.");
 				const payload = await response.json();
 				const records = Array.isArray(payload) ? payload : payload.items ?? payload.blocks ?? [];
@@ -164,7 +165,7 @@ export default function BlockManagement({ onNavigate = () => {} }) {
 		setError("");
 		try {
 			const endpoint = modalMode === "edit" ? `${BLOCKS_API_URL}/${encodeURIComponent(formData.id)}` : BLOCKS_API_URL;
-			const response = await fetch(endpoint, {
+			const response = await authFetch(endpoint, {
 				method: modalMode === "edit" ? "PUT" : "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify(blockPayload),
@@ -191,7 +192,7 @@ export default function BlockManagement({ onNavigate = () => {} }) {
 
 		setError("");
 		try {
-			const response = await fetch(`${BLOCKS_API_URL}/${encodeURIComponent(selectedBlock.id)}`, { method: "DELETE" });
+			const response = await authFetch(`${BLOCKS_API_URL}/${encodeURIComponent(selectedBlock.id)}`, { method: "DELETE" });
 			if (!response.ok) throw new Error("Unable to remove the selected block.");
 			setBlocks((current) => current.filter((block) => block.id !== selectedBlock.id));
 			setSelectedBlockId("");
