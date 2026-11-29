@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
   Camera,
   Package,
@@ -40,99 +41,174 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
   // Toast / notification feedback state
   const [toastMessage, setToastMessage] = useState("");
 
-  // Sample State Data
-  const [workers, setWorkers] = useState([
-    { id: "W001", name: "Sunil Shantha", role: "Field Worker", block: "Block A01", status: "Active" },
-    { id: "W002", name: "Kamal Perera", role: "Supervisor", block: "Block A03", status: "Active" },
-    { id: "W003", name: "Nimal Siripala", role: "Field Worker", block: "Block B02", status: "Active" },
-    { id: "W004", name: "Saman Kumara", role: "Field Worker", block: "Block C01", status: "On Leave" },
-  ]);
-
-  const [suppliers, setSuppliers] = useState([
-    { id: "SUP-01", name: "AgroChem Lanka Ltd", category: "Fungicides & Pesticides", contact: "+94 77 123 4567" },
-    { id: "SUP-02", name: "GreenCare Fertilizer Corp", category: "NPK & Organic Fertilizers", contact: "+94 71 987 6543" },
-    { id: "SUP-03", name: "Ceylon Estate Supplies", category: "Harvesting Tools & Gear", contact: "+94 81 222 3344" },
-  ]);
-
-  const [lowStockItems, setLowStockItems] = useState([
-    { id: 1, item: "Copper Fungicide 50WP", quantity: "4.5 L", threshold: "10 L", level: "Critical", statusClass: "badge-danger" },
-    { id: 2, item: "NPK 15-15-15 Fertilizer", quantity: "12 bags", threshold: "30 bags", level: "Warning", statusClass: "badge-warning" },
-    { id: 3, item: "Pruning Shears (Heavy Duty)", quantity: "3 units", threshold: "8 units", level: "Warning", statusClass: "badge-warning" },
-  ]);
-
-  const [assignedTasks, setAssignedTasks] = useState([
-    { id: "TSK-101", title: "Sector A03 Blister Blight Spraying", assignee: "Kamal Perera", role: "Supervisor", progress: 75, priority: "High" },
-    { id: "TSK-102", title: "Block B Morning Harvest Quality Audit", assignee: "Sunil Shantha", role: "Worker", progress: 40, priority: "Medium" },
-    { id: "TSK-103", title: "Soil Moisture & Drainage Inspection", assignee: "Saman Kumara", role: "Worker", progress: 90, priority: "Low" },
-  ]);
+  // Live Backend State Data
+  const [workers, setWorkers] = useState([]);
+  const [supervisors, setSupervisors] = useState([]);
+  const [blocks, setBlocks] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [lowStockItems, setLowStockItems] = useState([]);
+  const [assignedTasks, setAssignedTasks] = useState([]);
+  const [attendancePct, setAttendancePct] = useState(0);
+  const [loadError, setLoadError] = useState("");
 
   // Form states for modals
-  const [newWorkerData, setNewWorkerData] = useState({ name: "", role: "Field Worker", block: "Block A01" });
+  const [newWorkerData, setNewWorkerData] = useState({
+    name: "",
+    email: "",
+    nic: "",
+    dob: "",
+    phone: "",
+    address: "",
+    password: "",
+    blockId: "",
+  });
   const [newSupplierData, setNewSupplierData] = useState({ name: "", category: "", contact: "" });
-  const [taskData, setTaskData] = useState({ title: "", assignee: "", priority: "Medium" });
-  const [selectedBlockToClear, setSelectedBlockToClear] = useState("Block A01");
+  const [taskData, setTaskData] = useState({ title: "", workerId: "", blockId: "", priority: "MEDIUM" });
+  const [selectedBlockToClear, setSelectedBlockToClear] = useState("");
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3500);
   };
 
-  // Handlers
-  const handleAddWorker = (e) => {
+  const loadDashboard = useCallback(async () => {
+    setLoadError("");
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/dashboard/operations`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || "Unable to load operations dashboard.");
+      }
+      setWorkers(Array.isArray(data.workers) ? data.workers : []);
+      setSupervisors(Array.isArray(data.supervisors) ? data.supervisors : []);
+      const loadedBlocks = Array.isArray(data.blocks) ? data.blocks : [];
+      setBlocks(loadedBlocks);
+      setSuppliers(Array.isArray(data.suppliers) ? data.suppliers : []);
+      setLowStockItems(Array.isArray(data.low_stock_items) ? data.low_stock_items : []);
+      setAssignedTasks(Array.isArray(data.assigned_tasks) ? data.assigned_tasks : []);
+      setAttendancePct(data.attendance_percentage ?? 0);
+      if (loadedBlocks.length > 0) {
+        setSelectedBlockToClear((prev) => prev || String(loadedBlocks[0].id));
+        setTaskData((prev) => (prev.blockId ? prev : { ...prev, blockId: String(loadedBlocks[0].id) }));
+      }
+    } catch (err) {
+      setLoadError(err.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  // Handlers wired to backend APIs
+  const handleAddWorker = async (e) => {
     e.preventDefault();
-    if (!newWorkerData.name) return;
-    const newW = {
-      id: `W00${workers.length + 1}`,
-      name: newWorkerData.name,
-      role: newWorkerData.role,
-      block: newWorkerData.block,
-      status: "Active",
-    };
-    setWorkers([...workers, newW]);
-    setNewWorkerData({ name: "", role: "Field Worker", block: "Block A01" });
-    setActiveModal(null);
-    showToast(`Successfully registered new worker: ${newW.name}`);
+    if (!newWorkerData.name.trim() || !newWorkerData.email.trim()) return;
+    try {
+      const cleanNic = newWorkerData.nic.replace(/\D/g, "") || "0";
+      const cleanPhone = newWorkerData.phone.replace(/\D/g, "") || "0";
+      const res = await authFetch(`${API_BASE_URL}/api/workers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newWorkerData.name.trim(),
+          email: newWorkerData.email.trim(),
+          NIC: Number(cleanNic),
+          dob: newWorkerData.dob,
+          address: newWorkerData.address.trim() || "Estate Quarters",
+          phone_num: Number(cleanPhone),
+          assigned_block: newWorkerData.blockId ? Number(newWorkerData.blockId) : null,
+          password: newWorkerData.password,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to register worker.");
+      setNewWorkerData({ name: "", email: "", nic: "", dob: "", phone: "", address: "", password: "", blockId: "" });
+      setActiveModal(null);
+      showToast(`Registered new worker: ${data.name}`);
+      loadDashboard();
+    } catch (err) {
+      showToast(err.message);
+    }
   };
 
-  const handleAddSupplier = (e) => {
+  const handleAddSupplier = async (e) => {
     e.preventDefault();
-    if (!newSupplierData.name) return;
-    const newSup = {
-      id: `SUP-0${suppliers.length + 1}`,
-      name: newSupplierData.name,
-      category: newSupplierData.category || "General Supplies",
-      contact: newSupplierData.contact || "N/A",
-    };
-    setSuppliers([...suppliers, newSup]);
-    setNewSupplierData({ name: "", category: "", contact: "" });
-    showToast(`Added supplier: ${newSup.name}`);
+    if (!newSupplierData.name.trim()) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/dashboard/suppliers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newSupplierData.name.trim(),
+          category: newSupplierData.category.trim() || "General Supplies",
+          contact: newSupplierData.contact.trim() || "N/A",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to add supplier.");
+      setSuppliers((prev) => [...prev, data]);
+      setNewSupplierData({ name: "", category: "", contact: "" });
+      showToast(`Added supplier: ${data.name}`);
+    } catch (err) {
+      showToast(err.message);
+    }
   };
 
-  const handleRemoveSupplier = (id) => {
-    setSuppliers(suppliers.filter((s) => s.id !== id));
-    showToast("Supplier removed successfully");
+  const handleRemoveSupplier = async (id) => {
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/dashboard/suppliers/${id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.detail || "Failed to remove supplier.");
+      }
+      setSuppliers((prev) => prev.filter((s) => s.id !== id));
+      showToast("Supplier removed successfully");
+    } catch (err) {
+      showToast(err.message);
+    }
   };
 
-  const handleAssignTask = (e) => {
+  const handleAssignTask = async (e) => {
     e.preventDefault();
-    if (!taskData.title || !taskData.assignee) return;
-    const newTask = {
-      id: `TSK-${101 + assignedTasks.length}`,
-      title: taskData.title,
-      assignee: taskData.assignee,
-      role: activeModal === "assignSupervisor" ? "Supervisor" : "Worker",
-      progress: 0,
-      priority: taskData.priority,
-    };
-    setAssignedTasks([newTask, ...assignedTasks]);
-    setTaskData({ title: "", assignee: "", priority: "Medium" });
-    setActiveModal(null);
-    showToast(`Task "${newTask.title}" assigned to ${newTask.assignee}`);
+    if (!taskData.title.trim()) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/tasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: taskData.title.trim(),
+          block_id: taskData.blockId ? Number(taskData.blockId) : null,
+          worker_ids: taskData.workerId ? [Number(taskData.workerId)] : [],
+          priority: taskData.priority.toUpperCase(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to assign task.");
+      setTaskData({ title: "", workerId: "", blockId: blocks[0] ? String(blocks[0].id) : "", priority: "MEDIUM" });
+      setActiveModal(null);
+      showToast(`Task "${data.description}" assigned successfully`);
+      loadDashboard();
+    } catch (err) {
+      showToast(err.message);
+    }
   };
 
-  const handleClearDiseaseHistory = () => {
-    setActiveModal(null);
-    showToast(`Disease history cleared for ${selectedBlockToClear}`);
+  const handleClearDiseaseHistory = async () => {
+    if (!selectedBlockToClear) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/dashboard/disease-history/${selectedBlockToClear}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to clear disease history.");
+      setActiveModal(null);
+      showToast(`Cleared ${data.deleted_count ?? 0} disease record(s) for Block ${selectedBlockToClear}`);
+    } catch (err) {
+      showToast(err.message);
+    }
   };
 
   // Shortcuts items configuration matching wireframe
@@ -141,7 +217,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
     { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockItems.length} Low` },
     { id: "analytics", label: "State Analytics", icon: BarChart3, color: "#7C3AED", badge: "Live" },
     { id: "tasks", label: "Task Management", icon: CheckSquare, color: "#D97706", badge: `${assignedTasks.length} Active` },
-    { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: "94% Today" },
+    { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: `${attendancePct}% Today` },
   ];
 
   return (
@@ -176,13 +252,19 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                 </div>
               )}
 
+              {loadError && (
+                <div className="alert alert-danger" style={{ marginBottom: "var(--space-4)" }}>
+                  <span>{loadError}</span>
+                </div>
+              )}
+
               {/* Top Banner / Title Header */}
               <div
                 className="card"
                 style={{
                   marginBottom: "var(--space-6)",
-                  background: "linear-gradient(135deg, #FFFFFF 0%, var(--color-hover-green) 100%)",
-                  border: "1px solid var(--color-border)",
+                  background: "linear-gradient(135deg, #EDF7ED 0%, #D8EED9 100%)",
+                  border: "1px solid #BFE0C1",
                   padding: "var(--space-5) var(--space-6)",
                   display: "flex",
                   justifyContent: "space-between",
@@ -196,7 +278,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                     style={{
                       fontSize: "var(--fs-2xl)",
                       fontWeight: "var(--fw-bold)",
-                      color: "var(--color-text-primary)",
+                      color: "#111827",
                       letterSpacing: "-0.02em",
                       margin: 0,
                     }}
@@ -206,7 +288,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                   <p
                     style={{
                       fontSize: "var(--fs-sm)",
-                      color: "var(--color-text-secondary)",
+                      color: "#374151",
                       margin: "4px 0 0 0",
                     }}
                   >
@@ -214,12 +296,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                   </p>
                 </div>
                 <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
-                  <div className="status-chip" style={{ background: "#FFFFFF", padding: "6px 12px" }}>
+                  <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                     <ShieldCheck size={14} color="var(--color-primary)" />
                     <span>System Status: <strong>Optimal</strong></span>
                   </div>
-                  <div className="status-chip" style={{ background: "#FFFFFF", padding: "6px 12px" }}>
-                    <Calendar size={14} color="var(--color-text-secondary)" />
+                  <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
+                    <Calendar size={14} color="#374151" />
                     <span>{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
                   </div>
                 </div>
@@ -373,12 +455,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                           padding: "var(--space-3) var(--space-4)",
                           borderRadius: "var(--radius-full)",
                           fontWeight: "var(--fw-medium)",
-                          background: "#F3F4F6",
-                          border: "1px solid var(--color-border)",
-                          color: "var(--color-text-primary)",
+                          background: "#EBF6EC",
+                          border: "1px solid #C8E6C9",
+                          color: "#111827",
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                       >
                         <UserPlus size={16} color="var(--color-primary)" />
                         <span>New Worker registration</span>
@@ -394,12 +476,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                           padding: "var(--space-3) var(--space-4)",
                           borderRadius: "var(--radius-full)",
                           fontWeight: "var(--fw-medium)",
-                          background: "#F3F4F6",
-                          border: "1px solid var(--color-border)",
-                          color: "var(--color-text-primary)",
+                          background: "#EBF6EC",
+                          border: "1px solid #C8E6C9",
+                          color: "#111827",
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                       >
                         <Clock size={16} color="var(--color-primary)" />
                         <span>Attendance Tracking</span>
@@ -415,12 +497,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                           padding: "var(--space-3) var(--space-4)",
                           borderRadius: "var(--radius-full)",
                           fontWeight: "var(--fw-medium)",
-                          background: "#F3F4F6",
-                          border: "1px solid var(--color-border)",
-                          color: "var(--color-text-primary)",
+                          background: "#EBF6EC",
+                          border: "1px solid #C8E6C9",
+                          color: "#111827",
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                       >
                         <RotateCcw size={16} color="var(--color-danger)" />
                         <span>Clear Disease history of a block</span>
@@ -493,12 +575,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                           padding: "var(--space-3) var(--space-4)",
                           borderRadius: "var(--radius-full)",
                           fontWeight: "var(--fw-medium)",
-                          background: "#F3F4F6",
-                          border: "1px solid var(--color-border)",
-                          color: "var(--color-text-primary)",
+                          background: "#EBF6EC",
+                          border: "1px solid #C8E6C9",
+                          color: "#111827",
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                       >
                         <Plus size={16} color="var(--color-primary)" />
                         <span>Add / Remove Suppliers</span>
@@ -535,12 +617,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                           padding: "var(--space-3) var(--space-4)",
                           borderRadius: "var(--radius-full)",
                           fontWeight: "var(--fw-medium)",
-                          background: "#F3F4F6",
-                          border: "1px solid var(--color-border)",
-                          color: "var(--color-text-primary)",
+                          background: "#EBF6EC",
+                          border: "1px solid #C8E6C9",
+                          color: "#111827",
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                       >
                         <Send size={16} color="var(--color-primary)" />
                         <span>Assign Tasks To Supervisor</span>
@@ -556,12 +638,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                           padding: "var(--space-3) var(--space-4)",
                           borderRadius: "var(--radius-full)",
                           fontWeight: "var(--fw-medium)",
-                          background: "#F3F4F6",
-                          border: "1px solid var(--color-border)",
-                          color: "var(--color-text-primary)",
+                          background: "#EBF6EC",
+                          border: "1px solid #C8E6C9",
+                          color: "#111827",
                         }}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                        onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                       >
                         <Send size={16} color="var(--color-primary)" />
                         <span>Assign Tasks To workers</span>
@@ -654,13 +736,13 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                           key={item.id}
                           style={{
                             padding: "var(--space-3)",
-                            border: "1px solid var(--color-border)",
+                            border: "1px solid #C8E6C9",
                             borderRadius: "var(--radius-md)",
-                            background: "#FFFDF9",
+                            background: "#EDF7ED",
                           }}
                         >
                           <div className="flex-between" style={{ marginBottom: 4 }}>
-                            <span style={{ fontWeight: "var(--fw-semibold)", fontSize: "var(--fs-xs)", color: "var(--color-text-primary)" }}>
+                            <span style={{ fontWeight: "var(--fw-semibold)", fontSize: "var(--fs-xs)", color: "#111827" }}>
                               {item.item}
                             </span>
                             <span className={item.statusClass} style={{ fontSize: "10px" }}>
@@ -668,7 +750,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                             </span>
                           </div>
                           <div className="flex-between" style={{ fontSize: "11px" }}>
-                            <span className="text-muted">Current: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong> (Min: {item.threshold})</span>
+                            <span style={{ color: "#4B5563" }}>Current: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong> (Min: {item.threshold})</span>
                             <button
                               type="button"
                               className="btn-outline"
@@ -772,30 +854,91 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                   onChange={(e) => setNewWorkerData({ ...newWorkerData, name: e.target.value })}
                 />
               </div>
-              <div className="form-group">
-                <label className="form-label">Role</label>
-                <select
-                  className="input-primary"
-                  value={newWorkerData.role}
-                  onChange={(e) => setNewWorkerData({ ...newWorkerData, role: e.target.value })}
-                >
-                  <option value="Field Worker">Field Worker</option>
-                  <option value="Supervisor">Supervisor</option>
-                  <option value="Machine Operator">Machine Operator</option>
-                </select>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                <div className="form-group">
+                  <label className="form-label">Email</label>
+                  <input
+                    type="email"
+                    className="input-primary"
+                    placeholder="worker@tee.lk"
+                    required
+                    value={newWorkerData.email}
+                    onChange={(e) => setNewWorkerData({ ...newWorkerData, email: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">NIC</label>
+                  <input
+                    type="text"
+                    className="input-primary"
+                    placeholder="199912345678"
+                    required
+                    value={newWorkerData.nic}
+                    onChange={(e) => setNewWorkerData({ ...newWorkerData, nic: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                <div className="form-group">
+                  <label className="form-label">Date of Birth</label>
+                  <input
+                    type="date"
+                    className="input-primary"
+                    required
+                    value={newWorkerData.dob}
+                    onChange={(e) => setNewWorkerData({ ...newWorkerData, dob: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Phone Number</label>
+                  <input
+                    type="tel"
+                    className="input-primary"
+                    placeholder="0771234567"
+                    required
+                    value={newWorkerData.phone}
+                    onChange={(e) => setNewWorkerData({ ...newWorkerData, phone: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                <div className="form-group">
+                  <label className="form-label">Assigned Block</label>
+                  <select
+                    className="input-primary"
+                    value={newWorkerData.blockId}
+                    onChange={(e) => setNewWorkerData({ ...newWorkerData, blockId: e.target.value })}
+                  >
+                    <option value="">Unassigned</option>
+                    {blocks.map((b) => (
+                      <option key={b.id} value={String(b.id)}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Password</label>
+                  <input
+                    type="password"
+                    className="input-primary"
+                    required
+                    minLength={6}
+                    value={newWorkerData.password}
+                    onChange={(e) => setNewWorkerData({ ...newWorkerData, password: e.target.value })}
+                  />
+                </div>
               </div>
               <div className="form-group">
-                <label className="form-label">Assigned Block</label>
-                <select
+                <label className="form-label">Address</label>
+                <input
+                  type="text"
                   className="input-primary"
-                  value={newWorkerData.block}
-                  onChange={(e) => setNewWorkerData({ ...newWorkerData, block: e.target.value })}
-                >
-                  <option value="Block A01">Block A01</option>
-                  <option value="Block A03">Block A03</option>
-                  <option value="Block B02">Block B02</option>
-                  <option value="Block C01">Block C01</option>
-                </select>
+                  placeholder="Estate Quarters"
+                  required
+                  value={newWorkerData.address}
+                  onChange={(e) => setNewWorkerData({ ...newWorkerData, address: e.target.value })}
+                />
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>
@@ -835,21 +978,39 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                 />
               </div>
               <div className="form-group">
+                <label className="form-label">Target Block</label>
+                <select
+                  className="input-primary"
+                  value={taskData.blockId}
+                  onChange={(e) => setTaskData({ ...taskData, blockId: e.target.value })}
+                >
+                  <option value="">Unassigned</option>
+                  {blocks.map((b) => (
+                    <option key={b.id} value={String(b.id)}>
+                      {b.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
                 <label className="form-label">Assign To</label>
                 <select
                   className="input-primary"
-                  required
-                  value={taskData.assignee}
-                  onChange={(e) => setTaskData({ ...taskData, assignee: e.target.value })}
+                  value={taskData.workerId}
+                  onChange={(e) => setTaskData({ ...taskData, workerId: e.target.value })}
                 >
                   <option value="">Select Personnel</option>
-                  {workers
-                    .filter((w) => (activeModal === "assignSupervisor" ? w.role === "Supervisor" : w.role !== "Supervisor"))
-                    .map((w) => (
-                      <option key={w.id} value={w.name}>
-                        {w.name} ({w.block})
-                      </option>
-                    ))}
+                  {activeModal === "assignSupervisor"
+                    ? supervisors.map((s) => (
+                        <option key={s.id} value={String(s.id)}>
+                          {s.name} (Supervisor)
+                        </option>
+                      ))
+                    : workers.map((w) => (
+                        <option key={w.id} value={String(w.raw_id)}>
+                          {w.name} ({w.block})
+                        </option>
+                      ))}
                 </select>
               </div>
               <div className="form-group">
@@ -859,9 +1020,9 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                   value={taskData.priority}
                   onChange={(e) => setTaskData({ ...taskData, priority: e.target.value })}
                 >
-                  <option value="High">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
+                  <option value="HIGH">High</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="LOW">Low</option>
                 </select>
               </div>
               <div className="modal-footer">
@@ -900,10 +1061,11 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                   value={selectedBlockToClear}
                   onChange={(e) => setSelectedBlockToClear(e.target.value)}
                 >
-                  <option value="Block A01">Block A01 (Healthy)</option>
-                  <option value="Block A03">Block A03 (Blister Blight Resolved)</option>
-                  <option value="Block B02">Block B02 (Algal Leaf Spot)</option>
-                  <option value="Block C01">Block C01 (Healthy)</option>
+                  {blocks.map((b) => (
+                    <option key={b.id} value={String(b.id)}>
+                      {b.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>

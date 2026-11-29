@@ -1,89 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
   Search, Filter, Download, Calendar, User, Shield, Zap,
   CheckCircle, XCircle, ChevronLeft, ChevronRight,
   Activity, Users, Eye, X, RefreshCw, Layers,
 } from "lucide-react";
 
-/* ─── Mock data ──────────────────────────────────────────────────────────── */
-const ALL_LOGS = [
-  {
-    id: 1, timestamp: "29 Aug 2026 10:30:45 AM",
-    user: "Kasun M.", email: "kasun.manager@estate.lk", initials: "KM", avatarBg: "#16A34A",
-    role: "Manager", action: "Updated Stock", actionType: "update",
-    module: "Inventory Management", description: 'Updated quantity of item "Copper Oxychloride"',
-    status: "Success", extra: "Quantity changed from 20 to 35 units.",
-  },
-  {
-    id: 2, timestamp: "29 Aug 2026 10:25:12 AM",
-    user: "Nimal Perera", email: "nimal.supervisor@estate.lk", initials: "NP", avatarBg: "#7C3AED",
-    role: "Supervisor", action: "Created Task", actionType: "create",
-    module: "Task Management", description: "Created new task for Block B-05",
-    status: "Success", extra: "Task assigned to 3 workers, deadline 30 Aug 2026.",
-  },
-  {
-    id: 3, timestamp: "29 Aug 2026 10:20:05 AM",
-    user: "Admin User", email: "admin@estate.lk", initials: "AU", avatarBg: "#1B5E20",
-    role: "Admin", action: "Approved User", actionType: "approve",
-    module: "User Management", description: "Approved registration request of user Saman",
-    status: "Success", extra: "New account activated and welcome email sent.",
-  },
-  {
-    id: 4, timestamp: "29 Aug 2026 10:15:33 AM",
-    user: "Worker01", email: "worker01@estate.lk", initials: "W1", avatarBg: "#DC2626",
-    role: "Worker", action: "Login Attempt", actionType: "login",
-    module: "Authentication", description: "Failed login attempt due to incorrect password",
-    status: "Failed", extra: "Account temporarily locked after 3 consecutive failures.",
-  },
-  {
-    id: 5, timestamp: "29 Aug 2026 10:10:22 AM",
-    user: "Saman K.", email: "saman.manager@estate.lk", initials: "SK", avatarBg: "#0EA5E9",
-    role: "Manager", action: "Deleted Item", actionType: "delete",
-    module: "Inventory Management", description: 'Deleted item "Neem Oil 1L" from inventory',
-    status: "Success", extra: "Item removed permanently. No stock remained.",
-  },
-  {
-    id: 6, timestamp: "29 Aug 2026 09:58:44 AM",
-    user: "Admin User", email: "admin@estate.lk", initials: "AU", avatarBg: "#1B5E20",
-    role: "Admin", action: "Role Changed", actionType: "update",
-    module: "User Management", description: "Changed Nimal Perera role: Worker → Supervisor",
-    status: "Success", extra: "Role updated in the system. Permissions adjusted.",
-  },
-  {
-    id: 7, timestamp: "29 Aug 2026 09:47:02 AM",
-    user: "Kasun M.", email: "kasun.manager@estate.lk", initials: "KM", avatarBg: "#16A34A",
-    role: "Manager", action: "Export Report", actionType: "export",
-    module: "Reports & Analytics", description: "Exported monthly analytics report — August 2026",
-    status: "Success", extra: "PDF report generated and downloaded.",
-  },
-  {
-    id: 8, timestamp: "29 Aug 2026 09:32:19 AM",
-    user: "Worker02", email: "worker02@estate.lk", initials: "W2", avatarBg: "#F59E0B",
-    role: "Worker", action: "Attendance Marked", actionType: "create",
-    module: "Attendance", description: "Clocked in at Block D, Row 5 — GPS verified",
-    status: "Success", extra: "Clock-in time: 09:32 AM. Location: Block D.",
-  },
-  {
-    id: 9, timestamp: "29 Aug 2026 09:15:55 AM",
-    user: "Saman K.", email: "saman.manager@estate.lk", initials: "SK", avatarBg: "#0EA5E9",
-    role: "Manager", action: "Supplier Added", actionType: "create",
-    module: "Inventory Management", description: "Registered new supplier — AgriChem Solutions Pvt Ltd",
-    status: "Success", extra: "Supplier ID: SUP-2026-009 assigned.",
-  },
-  {
-    id: 10, timestamp: "29 Aug 2026 09:01:07 AM",
-    user: "Worker03", email: "worker03@estate.lk", initials: "W3", avatarBg: "#7C3AED",
-    role: "Worker", action: "Logout", actionType: "logout",
-    module: "Authentication", description: "User session ended normally",
-    status: "Success", extra: "Session duration: 3 hours 14 minutes.",
-  },
-];
-
-const TOTAL_ENTRIES = 1245;
-const TOTAL_PAGES = Math.ceil(TOTAL_ENTRIES / 10);
+const PAGE_SIZE = 10;
 
 /* ─── Badge colour maps ──────────────────────────────────────────────────── */
 const ACTION_BADGE = {
@@ -268,6 +194,13 @@ function DetailModal({ log, onClose }) {
    MAIN PAGE
 ═══════════════════════════════════════════════════════════════════════════ */
 export default function ActivityLogs({ onNavigate = () => { } }) {
+  const [logs, setLogs] = useState([]);
+  const [apiStats, setApiStats] = useState({
+    total_activities: 0,
+    today_activities: 0,
+    active_users: 0,
+    failed_activities: 0,
+  });
   const [search, setSearch] = useState("");
   const [dateRange, setDateRange] = useState("This Month");
   const [roleFilter, setRoleFilter] = useState("All Roles");
@@ -278,24 +211,49 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
   const [isLoading, setIsLoading] = useState(true);
   const [exportMsg, setExportMsg] = useState("");
 
-  /* Simulate loading when dropdown filters change */
-  useEffect(() => {
+  const loadLogs = useCallback(async () => {
     setIsLoading(true);
-    const t = setTimeout(() => setIsLoading(false), 800);
-    return () => clearTimeout(t);
-  }, [dateRange, roleFilter, actionFilter, statusFilter]);
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/activity-logs`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setLogs(Array.isArray(data.logs) ? data.logs : []);
+        if (data.stats) setApiStats(data.stats);
+      }
+    } catch {
+      // keep empty on error
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadLogs();
+  }, [loadLogs]);
 
   /* Filter */
-  const filtered = ALL_LOGS.filter((log) => {
+  const filtered = logs.filter((log) => {
     const q = search.toLowerCase();
     if (q && ![log.user, log.email, log.action, log.module, log.description]
-      .some((v) => v.toLowerCase().includes(q))) return false;
-    if (roleFilter !== "All Roles" && log.role !== roleFilter) return false;
+      .some((v) => (v || "").toLowerCase().includes(q))) return false;
+    if (roleFilter !== "All Roles" && (log.role || "").toLowerCase() !== roleFilter.toLowerCase()) return false;
     if (statusFilter !== "All Status" && log.status !== statusFilter) return false;
     if (actionFilter !== "All Actions" &&
-      !log.action.toLowerCase().includes(actionFilter.toLowerCase())) return false;
+      !(log.action || "").toLowerCase().includes(actionFilter.toLowerCase())) return false;
     return true;
   });
+
+  const TOTAL_ENTRIES = filtered.length;
+  const TOTAL_PAGES = Math.max(1, Math.ceil(TOTAL_ENTRIES / PAGE_SIZE));
+  const safePage = Math.min(currentPage, TOTAL_PAGES);
+  const pagedLogs = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+
+  const statValues = [
+    String(apiStats.total_activities ?? logs.length),
+    String(apiStats.today_activities ?? 0),
+    String(apiStats.active_users ?? 0),
+    String(apiStats.failed_activities ?? 0),
+  ];
 
   const resetFilters = () => {
     setSearch(""); setDateRange("This Month");
@@ -331,8 +289,8 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
         <RoleSidebar activeItem="activityLogs" onNavigate={onNavigate} />
 
         {/* ── Main column ── */}
-        <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
-          <main style={{ flex: 1, padding: "var(--space-6) var(--space-8)" }}>
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflowX: "hidden" }}>
+          <main style={{ flex: 1, minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
             <div style={{ maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
 
               {/* Export toast */}
@@ -359,7 +317,7 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
                 gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
                 gap: "var(--space-4)", marginBottom: "var(--space-6)",
               }}>
-                {STATS.map(({ label, value, sub, icon: Icon, iconBg, iconColor }) => (
+                {STATS.map(({ label, sub, icon: Icon, iconBg, iconColor }, idx) => (
                   <div key={label} className="card hover-lift" style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", padding: "var(--space-5)" }}>
                     <div style={{
                       width: 48, height: 48, borderRadius: "var(--radius-md)",
@@ -370,7 +328,7 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
                     </div>
                     <div>
                       <div className="label-text">{label}</div>
-                      <div className="stat-value" style={{ fontSize: "var(--fs-2xl)", fontWeight: "var(--fw-bold)", color: "var(--color-text-primary)", lineHeight: 1.1 }}>{value}</div>
+                      <div className="stat-value" style={{ fontSize: "var(--fs-2xl)", fontWeight: "var(--fw-bold)", color: "var(--color-text-primary)", lineHeight: 1.1 }}>{statValues[idx]}</div>
                       <div style={{ fontSize: "var(--fs-xs)", color: iconColor, marginTop: 2 }}>{sub}</div>
                     </div>
                   </div>
@@ -437,9 +395,9 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
                     <tbody>
                       {isLoading
                         ? Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)
-                        : filtered.length === 0
+                        : pagedLogs.length === 0
                           ? <EmptyState onReset={resetFilters} />
-                          : filtered.map((log) => {
+                          : pagedLogs.map((log) => {
                             const aStyle = ACTION_BADGE[log.actionType] || ACTION_BADGE.update;
                             const rStyle = ROLE_BADGE[log.role] || ROLE_BADGE.Worker;
                             const ok = log.status === "Success";
@@ -521,7 +479,7 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
                 {!isLoading && filtered.length > 0 && (
                   <div className="flex-between" style={{ padding: "var(--space-4) var(--space-5)", borderTop: "1px solid var(--color-border)", flexWrap: "wrap", gap: "var(--space-3)" }}>
                     <span className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>
-                      Showing 1 to 10 of {TOTAL_ENTRIES.toLocaleString()} entries
+                      Showing {(safePage - 1) * PAGE_SIZE + 1} to {Math.min(safePage * PAGE_SIZE, TOTAL_ENTRIES)} of {TOTAL_ENTRIES.toLocaleString()} entries
                     </span>
 
                     <div className="pagination">

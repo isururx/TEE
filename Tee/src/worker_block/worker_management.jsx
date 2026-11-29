@@ -4,8 +4,9 @@ import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import WorkerProfileForm from "./worker_profile_form.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
-const WORKERS_API_URL = "http://localhost:8000/api/workers";
+const WORKERS_API_URL = `${API_BASE_URL}/api/workers`;
 
 function normalizeWorker(w) {
 	return {
@@ -36,7 +37,7 @@ export default function WorkerManagement({ onNavigate = () => {} }) {
 		setIsLoading(true);
 		setError("");
 		try {
-			const response = await fetch(WORKERS_API_URL);
+			const response = await authFetch(WORKERS_API_URL);
 			if (!response.ok) throw new Error("Unable to load workers.");
 			const data = await response.json();
 			const list = Array.isArray(data) ? data : data.workers ?? data.items ?? [];
@@ -74,7 +75,7 @@ export default function WorkerManagement({ onNavigate = () => {} }) {
 		if (!deleteConfirm) return;
 		setIsDeleting(true);
 		try {
-			const response = await fetch(`${WORKERS_API_URL}/${deleteConfirm}`, { method: "DELETE" });
+			const response = await authFetch(`${WORKERS_API_URL}/${deleteConfirm}`, { method: "DELETE" });
 			if (!response.ok && response.status !== 204) throw new Error("Unable to delete worker.");
 			setWorkers((current) => current.filter((w) => w.id !== deleteConfirm));
 			setDeleteConfirm(null);

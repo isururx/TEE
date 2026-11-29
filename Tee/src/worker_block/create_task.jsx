@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { X, Play, Save } from "lucide-react";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 const fallbackBlocks = [];
 const fallbackWorkers = [];
@@ -31,8 +32,8 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 		async function loadOptions() {
 			try {
 				const [workersResponse, blocksResponse] = await Promise.all([
-					fetch("http://localhost:8000/api/workers", { signal: controller.signal }),
-					fetch("http://localhost:8000/api/blocks", { signal: controller.signal }),
+					authFetch(`${API_BASE_URL}/api/workers`, { signal: controller.signal }),
+					authFetch(`${API_BASE_URL}/api/blocks`, { signal: controller.signal }),
 				]);
 				if (!workersResponse.ok || !blocksResponse.ok) throw new Error("Unable to load task assignment options.");
 				const workerPayload = await workersResponse.json();
@@ -78,10 +79,10 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 		try {
 			const numericBlockId = Number(blockId);
 			const url = isEdit
-				? `http://localhost:8000/api/tasks/${taskToEdit.id}`
-				: "http://localhost:8000/api/tasks";
+				? `${API_BASE_URL}/api/tasks/${taskToEdit.id}`
+				: `${API_BASE_URL}/api/tasks`;
 			const method = isEdit ? "PUT" : "POST";
-			const response = await fetch(url, {
+			const response = await authFetch(url, {
 				method,
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({

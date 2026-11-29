@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
   Users,
   ShieldCheck,
@@ -18,18 +19,55 @@ import {
 
 export default function AdminDashboard({ onNavigate = () => {} }) {
   const [toastMessage, setToastMessage] = useState("");
+  const [metricsData, setMetricsData] = useState({
+    active_users: "—",
+    estate_managers: "—",
+    supervisors: "—",
+    total_blocks: "—",
+    system_health: "99.9%",
+  });
+  const [recentLogs, setRecentLogs] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadAdminDashboard() {
+      setIsLoading(true);
+      setLoadError("");
+      try {
+        const res = await authFetch(`${API_BASE_URL}/api/dashboard/admin`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.detail || "Unable to load admin dashboard metrics.");
+        }
+        if (active) {
+          setMetricsData({
+            active_users: data.active_users ?? 0,
+            estate_managers: data.estate_managers ?? 0,
+            supervisors: data.supervisors ?? 0,
+            total_blocks: data.total_blocks ?? 0,
+            system_health: data.system_health ?? "99.9%",
+          });
+          setRecentLogs(Array.isArray(data.recent_logs) ? data.recent_logs : []);
+        }
+      } catch (err) {
+        if (active) setLoadError(err.message);
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+    loadAdminDashboard();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const systemMetrics = [
-    { label: "Active Users", value: "48", icon: Users, color: "var(--color-primary)", change: "+4 this week" },
-    { label: "Estate Managers", value: "6", icon: ShieldCheck, color: "#2563EB", change: "All Active" },
-    { label: "Supervisors", value: "14", icon: Map, color: "#D97706", change: "Active across 12 blocks" },
-    { label: "System Health", value: "99.9%", icon: Activity, color: "#059669", change: "Optimal" },
-  ];
-
-  const recentLogs = [
-    { id: 1, user: "Kasun M.", action: "Created new worker account", time: "10 mins ago", role: "Manager" },
-    { id: 2, user: "Kamal P.", action: "Updated attendance records for Block A1", time: "25 mins ago", role: "Supervisor" },
-    { id: 3, user: "System", action: "Completed automated daily yield backup", time: "1 hour ago", role: "System" },
+    { label: "Active Users", value: String(metricsData.active_users), icon: Users, color: "var(--color-primary)", change: "Live DB count" },
+    { label: "Estate Managers", value: String(metricsData.estate_managers), icon: ShieldCheck, color: "#2563EB", change: "Active" },
+    { label: "Supervisors", value: String(metricsData.supervisors), icon: Map, color: "#D97706", change: `${metricsData.total_blocks} blocks` },
+    { label: "System Health", value: String(metricsData.system_health), icon: Activity, color: "#059669", change: "Optimal" },
   ];
 
   return (
@@ -51,8 +89,8 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
               className="card"
               style={{
                 marginBottom: "var(--space-6)",
-                background: "linear-gradient(135deg, #FFFFFF 0%, var(--color-hover-green) 100%)",
-                border: "1px solid var(--color-border)",
+                background: "linear-gradient(135deg, #EDF7ED 0%, #D8EED9 100%)",
+                border: "1px solid #BFE0C1",
                 padding: "var(--space-5) var(--space-6)",
                 display: "flex",
                 justifyContent: "space-between",
@@ -66,7 +104,7 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
                   style={{
                     fontSize: "var(--fs-2xl)",
                     fontWeight: "var(--fw-bold)",
-                    color: "var(--color-text-primary)",
+                    color: "#111827",
                     letterSpacing: "-0.02em",
                     margin: 0,
                   }}
@@ -76,7 +114,7 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
                 <p
                   style={{
                     fontSize: "var(--fs-sm)",
-                    color: "var(--color-text-secondary)",
+                    color: "#374151",
                     margin: "4px 0 0 0",
                   }}
                 >
@@ -96,6 +134,11 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
             </div>
 
             {/* Metrics Row */}
+            {loadError && (
+              <div className="alert alert-danger" style={{ marginBottom: "var(--space-4)" }}>
+                <span>{loadError}</span>
+              </div>
+            )}
             <div
               style={{
                 display: "grid",
@@ -138,7 +181,11 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
                   </button>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-                  {recentLogs.map((log) => (
+                  {isLoading ? (
+                    <div className="text-muted" style={{ fontSize: "var(--fs-sm)" }}>Loading recent activity...</div>
+                  ) : recentLogs.length === 0 ? (
+                    <div className="text-muted" style={{ fontSize: "var(--fs-sm)" }}>No recent system activity recorded.</div>
+                  ) : recentLogs.map((log) => (
                     <div key={log.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "var(--space-3)", background: "var(--color-bg)", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)" }}>
                       <div>
                         <div style={{ fontWeight: 600, fontSize: "var(--fs-sm)" }}>{log.action}</div>
