@@ -22,6 +22,9 @@ export default function ImageUploadPage({
   error,
   fileInputRef,
   isAnalyzing,
+  blocks = [],
+  selectedBlockId = "",
+  onBlockChange = () => {},
   onDrop,
   onDragOver,
   onDragLeave,
@@ -49,6 +52,25 @@ export default function ImageUploadPage({
                   Upload a clear photo of a tea leaf to detect signs of disease and
                   get instant, AI-powered diagnosis and treatment guidance.
                 </p>
+              </div>
+
+              <div style={{ marginBottom: "var(--space-5)" }}>
+                <label className="form-label" htmlFor="detection-block-select">
+                  Plantation Block
+                </label>
+                <select
+                  id="detection-block-select"
+                  className="input-primary"
+                  value={selectedBlockId}
+                  onChange={(e) => onBlockChange(e.target.value)}
+                >
+                  <option value="">Estate-wide (Unassigned — Admin/Manager only)</option>
+                  {blocks.map((block) => (
+                    <option key={block.id} value={String(block.id)}>
+                      Block {block.id}{block.tea_variety ? ` — ${block.tea_variety}` : ""}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <UploadZone
