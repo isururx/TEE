@@ -14,6 +14,7 @@ const AUTH_LOCAL_KEYS = [
   "verification_email",
   "auth_masked_email",
   "auth_masked_phone",
+  "login_challenge_id",
   "selected_user_id",
 ];
 
@@ -145,6 +146,7 @@ export default function Header({
       // Proceed with local session cleanup even if network call fails
     }
     clearAuthSession();
+    window.dispatchEvent(new CustomEvent("tee-auth-changed", { detail: { user: null } }));
     if (typeof onLogout === "function") {
       onLogout();
     } else {
