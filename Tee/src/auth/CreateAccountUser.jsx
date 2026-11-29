@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import Footer from "../common components/footer.jsx";
+import { API_BASE_URL } from "../services/authFetch.js";
 
 const initialForm = {
   username: "",
+  email: "",
   firstName: "",
   lastName: "",
   nic: "",
@@ -44,6 +46,12 @@ function InputField({ label, field, type = "text", placeholder, value, onChange,
 export default function CreateAccountUser({ onNavigate = () => { } }) {
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitSuccess, setSubmitSuccess] = useState("");
+  const [pendingEmail, setPendingEmail] = useState("");
+  const [otpInfo, setOtpInfo] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   /* ---- helpers ---- */
   const update = (field) => (e) =>
@@ -53,6 +61,7 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
     const e = {};
     const req = (k, msg) => { if (!form[k]?.trim()) e[k] = msg; };
     req("username", "Username is required");
+    if (!form.email?.trim() || !form.email.includes("@")) e.email = "Valid email is required";
     req("firstName", "First name is required");
     req("lastName", "Last name is required");
     req("nic", "NIC is required");
@@ -67,19 +76,93 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
     return e;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError("");
+    setSubmitSuccess("");
     const v = validate();
     setErrors(v);
-    if (Object.keys(v).length === 0) {
-      console.log("Create user account payload:", form);
-      onNavigate("login");
+    if (Object.keys(v).length > 0) return;
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: form.username.trim(),
+          email: form.email.trim(),
+          first_name: form.firstName.trim(),
+          last_name: form.lastName.trim(),
+          nic: form.nic.trim(),
+          address: form.address.trim(),
+          dob: form.dob,
+          phone_num: form.phone1.trim(),
+          password: form.password,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setSubmitError(data.detail || "Unable to create account. Please try again.");
+        return;
+      }
+      setPendingEmail(data.email || form.email.trim().toLowerCase());
+      setOtpCode("");
+      setOtpInfo(
+        data.message ||
+          "A 6-digit verification code has been sent to your email. Enter the code to create your account."
+      );
+    } catch {
+      setSubmitError("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setSubmitError("");
+    const code = otpCode.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setSubmitError("Please enter the 6-digit verification code sent to your email.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/verify-registration-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingEmail, otp: code }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setSubmitError(data.detail || "Invalid or expired verification code.");
+        return;
+      }
+      setForm(initialForm);
+      setPendingEmail("");
+      setOtpCode("");
+      setOtpInfo("");
+      setSubmitSuccess(
+        data.message ||
+          "Your account has been created. Please wait for administrator approval — this may take some time."
+      );
+    } catch {
+      setSubmitError("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleClear = () => {
     setForm(initialForm);
     setErrors({});
+    setSubmitError("");
+    setSubmitSuccess("");
+    setPendingEmail("");
+    setOtpInfo("");
+    setOtpCode("");
   };
 
   return (
@@ -98,16 +181,90 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
           Create account
         </h1>
 
+        {pendingEmail ? (
+          <form onSubmit={handleVerifyOtp} className="card flex-col" style={{ gap: "var(--space-4)", padding: "var(--space-6)" }}>
+            {otpInfo && (
+              <div className="alert alert-info" style={{ padding: "var(--space-3)" }}>
+                {otpInfo}
+              </div>
+            )}
+            {submitError && (
+              <div className="alert alert-danger" style={{ padding: "var(--space-3)" }}>
+                {submitError}
+              </div>
+            )}
+            <div className="form-group">
+              <label className="form-label">6-Digit Email OTP ({pendingEmail})</label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                className="input-primary"
+                placeholder="Enter 6-digit code"
+                value={otpCode}
+                onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              />
+            </div>
+            <div className="flex-center gap-md">
+              <button type="submit" disabled={isSubmitting} className="btn-primary" style={{ minWidth: 220, justifyContent: "center" }}>
+                {isSubmitting ? "Verifying..." : "Verify Email & Create Account"}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  setPendingEmail("");
+                  setOtpCode("");
+                  setOtpInfo("");
+                  setSubmitError("");
+                }}
+              >
+                Edit Details
+              </button>
+            </div>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="flex-col" style={{ gap: "var(--space-5)" }}>
-          {/* Row 1: Username — full width */}
-          <InputField
-            label="Username"
-            field="username"
-            placeholder="Enter your username"
-            value={form.username}
-            onChange={update("username")}
-            error={errors.username}
-          />
+          {submitSuccess && (
+            <div className="alert alert-success" style={{ padding: "var(--space-3)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", flexWrap: "wrap" }}>
+              <span>{submitSuccess}</span>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ padding: "6px 14px", fontSize: "var(--fs-xs)" }}
+                onClick={() => onNavigate("login")}
+              >
+                Back to Login
+              </button>
+            </div>
+          )}
+
+          {submitError && (
+            <div className="alert alert-danger" style={{ padding: "var(--space-3)" }}>
+              {submitError}
+            </div>
+          )}
+
+          {/* Row 1: Username + Email — side by side */}
+          <div className="grid-2">
+            <InputField
+              label="Username"
+              field="username"
+              placeholder="Enter your username"
+              value={form.username}
+              onChange={update("username")}
+              error={errors.username}
+            />
+            <InputField
+              label="Email"
+              field="email"
+              type="email"
+              placeholder="Enter your email"
+              value={form.email}
+              onChange={update("email")}
+              error={errors.email}
+            />
+          </div>
 
           {/* Row 2: First name + Last Name — side by side */}
           <div className="grid-2">
@@ -209,8 +366,8 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
 
           {/* Action Buttons */}
           <div className="flex-center gap-md" style={{ marginTop: "var(--space-4)" }}>
-            <button type="submit" className="btn-primary" style={{ minWidth: 200, justifyContent: "center" }}>
-              Submit
+            <button type="submit" disabled={isSubmitting} className="btn-primary" style={{ minWidth: 200, justifyContent: "center" }}>
+              {isSubmitting ? "Submitting..." : "Submit"}
             </button>
             <button type="button" className="btn-secondary" style={{ minWidth: 200, justifyContent: "center" }} onClick={handleClear}>
               Clear
@@ -220,6 +377,7 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
             </button>
           </div>
         </form>
+        )}
       </main>
 
       {/* ---- Footer ---- */}

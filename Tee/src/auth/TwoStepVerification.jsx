@@ -13,8 +13,7 @@ import {
 } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import OtpResent from "./OtpResent.jsx";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+import { API_BASE_URL } from "../services/authFetch.js";
 
 const METHODS = [
   { id: "email", label: "Email Verification", detail: "Send code to user***@gmail.com", icon: Mail },
@@ -201,6 +200,17 @@ export default function TwoStepVerification({
           localStorage.setItem("user_id", data.user_id);
         }
 
+        if (data.needs_profile_completion) {
+          localStorage.setItem("needs_profile_completion", "true");
+          setSuccess("Verification successful! Please complete your profile...");
+          setTimeout(() => {
+            onVerifySuccess();
+            onNavigate("completeProfile");
+          }, 800);
+          return;
+        }
+        localStorage.removeItem("needs_profile_completion");
+
         // Determine corresponding dashboard based on role
         const roleLower = (role || "").toLowerCase();
         let targetDashboard = "dashboard";
@@ -289,32 +299,42 @@ export default function TwoStepVerification({
         className="flex-center"
         style={{
           flex: 1,
+          position: "relative",
+          overflow: "hidden",
           padding: "var(--space-8) var(--space-4)",
         }}
       >
+        <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
+          <img src="/login-bg.png" alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <div style={{ position: "absolute", inset: 0, background: "rgba(248, 250, 247, 0.6)" }} />
+        </div>
+
         {/* Verification Card with index.css .glass-card styling */}
         <div
           className="glass-card"
           style={{
+            position: "relative",
+            zIndex: 1,
             maxWidth: 540,
             width: "100%",
             textAlign: "center",
             padding: "var(--space-8) var(--space-8)",
             boxShadow: "var(--shadow-modal)",
             borderRadius: "var(--radius-xl)",
-            background: "rgba(255, 255, 255, 0.94)",
+            background: "rgba(255, 255, 255, 0.97)",
             backdropFilter: "blur(16px)",
             border: "1px solid rgba(255, 255, 255, 0.8)",
+            colorScheme: "light",
           }}
         >
           {/* Top Security Badge */}
           <div
             className="flex-center"
             style={{
-              width: 54,
-              height: 54,
+              width: 56,
+              height: 56,
               borderRadius: "var(--radius-full)",
-              background: "var(--color-hover-green)",
+              background: "#EDF7ED",
               border: "2px solid #C8E6C9",
               margin: "0 auto var(--space-4)",
             }}
@@ -324,21 +344,20 @@ export default function TwoStepVerification({
 
           {/* Subtitle / Email Notice */}
           <p
-            className="subtitle"
             style={{
-              marginBottom: "var(--space-2)",
+              margin: "0 0 var(--space-2) 0",
               fontSize: "var(--fs-sm)",
-              color: "var(--color-text-secondary)",
+              color: "#4B5563",
             }}
           >
-            We've sent you the code to your {verificationMethod === "email" ? "email adress" : "phone"}
+            We've sent you the code to your {verificationMethod === "email" ? "email address" : "phone"}
           </p>
           <p
             style={{
               fontSize: "var(--fs-base)",
               fontWeight: "var(--fw-semibold)",
-              color: "var(--color-text-primary)",
-              marginBottom: "var(--space-4)",
+              color: "#111827",
+              margin: "0 0 var(--space-4) 0",
             }}
           >
             {verificationMethod === "email" ? email : "+94 70 *** 4164"}
@@ -346,10 +365,11 @@ export default function TwoStepVerification({
 
           {/* Main Heading */}
           <h1
-            className="page-title"
             style={{
-              marginBottom: "var(--space-6)",
+              margin: "0 0 var(--space-6) 0",
               fontSize: "var(--fs-2xl)",
+              fontWeight: "var(--fw-bold)",
+              color: "#111827",
             }}
           >
             Enter 2 steps verification
@@ -379,7 +399,7 @@ export default function TwoStepVerification({
               style={{
                 gap: "var(--space-2)",
                 fontSize: "var(--fs-sm)",
-                color: resendTimer > 0 ? "var(--color-text-secondary)" : "var(--color-danger)",
+                color: resendTimer > 0 ? "#4B5563" : "var(--color-danger)",
                 fontWeight: "var(--fw-medium)",
                 marginBottom: "var(--space-1)",
               }}
@@ -414,12 +434,12 @@ export default function TwoStepVerification({
                     width: 48,
                     height: 48,
                     borderRadius: "var(--radius-full)",
-                    background: digit ? "#FFFFFF" : "var(--color-hover-green)",
-                    border: digit ? "2px solid var(--color-primary)" : "2px solid var(--color-border)",
+                    background: digit ? "#FFFFFF" : "#EDF7ED",
+                    border: digit ? "2px solid var(--color-primary)" : "2px solid #C8E6C9",
                     textAlign: "center",
                     fontSize: "var(--fs-xl)",
                     fontWeight: "var(--fw-bold)",
-                    color: "var(--color-text-primary)",
+                    color: "#111827",
                     outline: "none",
                     transition: "all var(--transition-fast)",
                     boxShadow: digit ? "var(--shadow-card)" : "none",
@@ -434,8 +454,8 @@ export default function TwoStepVerification({
                   onBlur={(e) => {
                     e.target.style.transform = "scale(1)";
                     if (!digit) {
-                      e.target.style.borderColor = "var(--color-border)";
-                      e.target.style.background = "var(--color-hover-green)";
+                      e.target.style.borderColor = "#C8E6C9";
+                      e.target.style.background = "#EDF7ED";
                       e.target.style.boxShadow = "none";
                     } else {
                       e.target.style.boxShadow = "var(--shadow-card)";

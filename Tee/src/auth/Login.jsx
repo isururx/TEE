@@ -1,28 +1,103 @@
-import React, { useState } from "react";
-import { Leaf, User, Lock, ArrowRight, UserPlus, AlertCircle } from "lucide-react";
+import { useState } from "react";
+import {
+  Leaf,
+  User,
+  Lock,
+  Mail,
+  Phone,
+  MapPin,
+  CreditCard,
+  Calendar,
+  ArrowRight,
+  UserPlus,
+  AlertCircle,
+  CheckCircle2,
+} from "lucide-react";
 import Footer from "../common components/footer.jsx";
+import { API_BASE_URL } from "../services/authFetch.js";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const initialRegisterForm = {
+  username: "",
+  firstName: "",
+  lastName: "",
+  email: "",
+  nic: "",
+  address: "",
+  dob: "",
+  phone1: "",
+  password: "",
+  repeatPassword: "",
+};
+
+const cardLabelStyle = {
+  display: "block",
+  fontSize: "var(--fs-xs)",
+  fontWeight: "var(--fw-semibold)",
+  color: "#111827",
+  marginBottom: "6px",
+};
+
+const cardInputWrapStyle = {
+  display: "flex",
+  alignItems: "center",
+  gap: "10px",
+  background: "#F9FAFB",
+  border: "1px solid #D1D5DB",
+  borderRadius: "var(--radius-full)",
+  padding: "10px 16px",
+};
+
+const cardInputStyle = {
+  width: "100%",
+  border: "none",
+  outline: "none",
+  background: "transparent",
+  color: "#111827",
+  fontSize: "var(--fs-sm)",
+};
 
 /**
- * Login Page
- * Matches the reference UI: tea-plantation background, centered glassmorphic login card, and footer.
- * Fully styled with index.css classes and design tokens.
- *
- * Props:
- *  - onNavigate: (pageKey: string) => void
+ * Login & Create Account Slider Card
+ * Features a segmented pill slider to switch smoothly between Login and Create Account.
  */
-export default function Login({ onNavigate = () => { } }) {
+export default function Login({ onNavigate = () => {}, initialMode = "login" }) {
+  const [mode, setMode] = useState(initialMode === "register" ? "register" : "login");
+
+  // Login state
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  // Register state
+  const [registerForm, setRegisterForm] = useState(initialRegisterForm);
+  const [registerError, setRegisterError] = useState("");
+  const [registerInfo, setRegisterInfo] = useState("");
+  const [pendingRegEmail, setPendingRegEmail] = useState("");
+  const [maskedRegEmail, setMaskedRegEmail] = useState("");
+  const [regOtp, setRegOtp] = useState("");
+  const [isRegistering, setIsRegistering] = useState(false);
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setError("");
+    setRegisterError("");
+    setRegisterInfo("");
+    if (nextMode === "register") {
+      setSuccessMessage("");
+    }
+  };
+
+  const updateRegisterField = (field) => (e) => {
+    setRegisterForm((prev) => ({ ...prev, [field]: e.target.value }));
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
 
     if (!username.trim()) {
-      setError("Please enter your username");
+      setError("Please enter your username or email");
       return;
     }
 
@@ -32,13 +107,14 @@ export default function Login({ onNavigate = () => { } }) {
     }
 
     setError("");
+    setSuccessMessage("");
     setIsLoading(true);
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify({ username: username.trim(), password }),
       });
 
       if (response.ok) {
@@ -69,12 +145,160 @@ export default function Login({ onNavigate = () => { } }) {
     }
   };
 
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    setRegisterError("");
+
+    if (!registerForm.username.trim()) {
+      setRegisterError("Username is required.");
+      return;
+    }
+    if (!registerForm.email.trim() || !registerForm.email.includes("@")) {
+      setRegisterError("A valid email address is required for 2FA verification.");
+      return;
+    }
+    if (!registerForm.nic.trim()) {
+      setRegisterError("NIC number is required.");
+      return;
+    }
+    if (!registerForm.address.trim()) {
+      setRegisterError("Address is required.");
+      return;
+    }
+    if (!registerForm.dob) {
+      setRegisterError("Date of birth is required.");
+      return;
+    }
+    if (!registerForm.phone1.trim()) {
+      setRegisterError("Phone number is required.");
+      return;
+    }
+    if (!registerForm.password || registerForm.password.length < 6) {
+      setRegisterError("Password must be at least 6 characters.");
+      return;
+    }
+    if (registerForm.password !== registerForm.repeatPassword) {
+      setRegisterError("Passwords do not match.");
+      return;
+    }
+
+    setIsRegistering(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: registerForm.username.trim(),
+          first_name: registerForm.firstName.trim() || null,
+          last_name: registerForm.lastName.trim() || null,
+          email: registerForm.email.trim(),
+          nic: registerForm.nic.trim(),
+          address: registerForm.address.trim(),
+          dob: registerForm.dob,
+          phone_num: registerForm.phone1.trim(),
+          password: registerForm.password,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setRegisterError(data.detail || "Unable to create account. Please check your details.");
+        return;
+      }
+
+      setPendingRegEmail(data.email || registerForm.email.trim().toLowerCase());
+      setMaskedRegEmail(data.masked_email || registerForm.email.trim());
+      setRegOtp("");
+      setRegisterInfo(
+        data.message ||
+          "A 6-digit verification code has been sent to your email. Enter the code to create your account."
+      );
+    } catch (err) {
+      console.warn("Backend register request warning:", err.message);
+      setRegisterError("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsRegistering(false);
+    }
+  };
+
+  const handleVerifyRegistrationOtp = async (e) => {
+    e.preventDefault();
+    setRegisterError("");
+    const code = regOtp.trim();
+    if (!/^\d{6}$/.test(code)) {
+      setRegisterError("Please enter the 6-digit verification code sent to your email.");
+      return;
+    }
+
+    setIsRegistering(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/verify-registration-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: pendingRegEmail,
+          otp: code,
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setRegisterError(data.detail || "Invalid or expired verification code.");
+        return;
+      }
+
+      const createdUsername = data.username || registerForm.username.trim();
+      setRegisterForm(initialRegisterForm);
+      setPendingRegEmail("");
+      setMaskedRegEmail("");
+      setRegOtp("");
+      setRegisterInfo("");
+      setUsername(createdUsername);
+      setPassword("");
+      setMode("login");
+      setSuccessMessage(
+        data.message ||
+          "Your account has been created. Please wait for administrator approval — this may take some time."
+      );
+    } catch (err) {
+      console.warn("Backend verify registration OTP warning:", err.message);
+      setRegisterError("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsRegistering(false);
+    }
+  };
+
+  const handleResendRegistrationOtp = async () => {
+    if (!pendingRegEmail) return;
+    setRegisterError("");
+    setRegisterInfo("");
+    setIsRegistering(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/resend-registration-otp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: pendingRegEmail }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setRegisterError(data.detail || "Unable to resend verification code.");
+        return;
+      }
+      setRegisterInfo(data.message || "A new verification code has been sent to your email.");
+    } catch {
+      setRegisterError("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsRegistering(false);
+    }
+  };
+
+  const isRegister = mode === "register";
+
   return (
     <div className="flex-col" style={{ minHeight: "100vh", background: "var(--color-bg)" }}>
       {/* ---- Main Section with Background Image ---- */}
       <div
         className="flex-center"
-        style={{ flex: 1, position: "relative", overflow: "hidden", padding: "var(--space-8)" }}
+        style={{ flex: 1, position: "relative", overflow: "hidden", padding: "var(--space-6)" }}
       >
         {/* Background Plantation Image & Overlay */}
         <div style={{ position: "absolute", inset: 0, zIndex: 0 }}>
@@ -92,18 +316,20 @@ export default function Login({ onNavigate = () => { } }) {
           />
         </div>
 
-        {/* Login Card */}
+        {/* Auth Slider Card */}
         <div
           className="glass-card"
           style={{
             position: "relative",
             zIndex: 1,
-            background: "rgba(255, 255, 255, 0.96)",
-            padding: "var(--space-8) var(--space-10) var(--space-8)",
+            background: "rgba(255, 255, 255, 0.97)",
+            padding: "var(--space-8) var(--space-8) var(--space-8)",
             width: "100%",
-            maxWidth: 440,
+            maxWidth: isRegister ? 580 : 440,
             textAlign: "center",
             boxShadow: "var(--shadow-modal)",
+            colorScheme: "light",
+            transition: "max-width 300ms cubic-bezier(0.4, 0, 0.2, 1)",
           }}
         >
           {/* Logo Badge */}
@@ -113,84 +339,426 @@ export default function Login({ onNavigate = () => { } }) {
               width: 56,
               height: 56,
               borderRadius: "var(--radius-full)",
-              background: "var(--color-hover-green)",
-              border: "2px solid #c8e6c9",
+              background: "#EDF7ED",
+              border: "2px solid #C8E6C9",
               margin: "0 auto var(--space-3)",
             }}
           >
             <Leaf size={28} color="var(--color-primary)" />
           </div>
 
-          <h1 className="page-title" style={{ marginBottom: "var(--space-1)" }}>
-            Login
+          <h1
+            style={{
+              fontSize: "var(--fs-2xl)",
+              fontWeight: "var(--fw-bold)",
+              color: "#111827",
+              margin: "0 0 var(--space-1) 0",
+            }}
+          >
+            {isRegister ? "Create Account" : "Login"}
           </h1>
-          <p className="subtitle" style={{ marginBottom: "var(--space-6)" }}>
+          <p style={{ color: "#4B5563", fontSize: "var(--fs-sm)", margin: "0 0 var(--space-5) 0" }}>
             TEE AI-Based Tea Disease detection and
             <br />
             Estate management system
           </p>
 
-          <form onSubmit={handleLogin} className="flex-col" style={{ textAlign: "left", gap: "var(--space-4)" }}>
-            {error && (
-              <div className="alert alert-danger" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
-                <AlertCircle size={15} style={{ flexShrink: 0 }} />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label">Username</label>
-              <div className="input-search" style={{ padding: "var(--space-3) var(--space-4)" }}>
-                <User size={16} style={{ color: "var(--color-text-muted)", flexShrink: 0 }} />
-                <input
-                  type="text"
-                  placeholder="Enter your username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--space-2)" }}>
-                <label className="form-label" style={{ marginBottom: 0 }}>Password</label>
-                <button
-                  type="button"
-                  onClick={() => onNavigate("forgotPassword")}
-                  style={{ background: "none", border: "none", color: "var(--color-primary)", cursor: "pointer", fontSize: "var(--fs-sm)", fontWeight: "var(--fw-medium)", padding: 0 }}
-                >
-                  Forgot password?
-                </button>
-              </div>
-              <div className="input-search" style={{ padding: "var(--space-3) var(--space-4)" }}>
-                <Lock size={16} style={{ color: "var(--color-text-muted)", flexShrink: 0 }} />
-                <input
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-            </div>
+          {/* Slider Toggle Switch (Login | Create Account) */}
+          <div
+            role="tablist"
+            aria-label="Authentication mode"
+            style={{
+              position: "relative",
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              background: "#EAF3EB",
+              border: "1px solid #C8E6C9",
+              borderRadius: "var(--radius-full)",
+              padding: 4,
+              marginBottom: "var(--space-6)",
+            }}
+          >
+            {/* Animated Sliding Thumb */}
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                top: 4,
+                bottom: 4,
+                left: 4,
+                width: "calc(50% - 4px)",
+                borderRadius: "var(--radius-full)",
+                background: "var(--color-primary)",
+                boxShadow: "0 2px 8px rgba(46, 125, 50, 0.25)",
+                transform: isRegister ? "translateX(100%)" : "translateX(0%)",
+                transition: "transform 260ms cubic-bezier(0.4, 0, 0.2, 1)",
+              }}
+            />
 
             <button
-              type="submit"
-              className="btn-primary"
-              style={{ width: "100%", justifyContent: "center", marginTop: "var(--space-2)" }}
+              type="button"
+              role="tab"
+              aria-selected={!isRegister}
+              onClick={() => switchMode("login")}
+              style={{
+                position: "relative",
+                zIndex: 1,
+                border: "none",
+                background: "transparent",
+                padding: "9px 12px",
+                borderRadius: "var(--radius-full)",
+                fontSize: "var(--fs-sm)",
+                fontWeight: "var(--fw-semibold)",
+                color: !isRegister ? "#FFFFFF" : "#1B5E20",
+                cursor: "pointer",
+                transition: "color 200ms ease",
+              }}
             >
-              Login <ArrowRight size={16} />
+              Login
             </button>
 
             <button
               type="button"
-              className="btn-outline"
-              style={{ width: "100%", justifyContent: "center" }}
-              onClick={() => onNavigate("createAccount")}
+              role="tab"
+              aria-selected={isRegister}
+              onClick={() => switchMode("register")}
+              style={{
+                position: "relative",
+                zIndex: 1,
+                border: "none",
+                background: "transparent",
+                padding: "9px 12px",
+                borderRadius: "var(--radius-full)",
+                fontSize: "var(--fs-sm)",
+                fontWeight: "var(--fw-semibold)",
+                color: isRegister ? "#FFFFFF" : "#1B5E20",
+                cursor: "pointer",
+                transition: "color 200ms ease",
+              }}
             >
-              Create account <UserPlus size={16} />
+              Create Account
             </button>
+          </div>
 
-          </form>
+          {/* Sliding Two-Panel Viewport */}
+          <div style={{ overflow: "hidden", width: "100%" }}>
+            <div
+              style={{
+                display: "flex",
+                width: "200%",
+                alignItems: "flex-start",
+                transform: isRegister ? "translateX(-50%)" : "translateX(0%)",
+                transition: "transform 300ms cubic-bezier(0.4, 0, 0.2, 1)",
+              }}
+            >
+              {/* ---- Panel 1: Login ---- */}
+              <div style={{ width: "50%", paddingRight: "2px", boxSizing: "border-box" }}>
+                <form onSubmit={handleLogin} className="flex-col" style={{ textAlign: "left", gap: "var(--space-4)" }}>
+                  {successMessage && (
+                    <div className="alert alert-success" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
+                      <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
+                      <span>{successMessage}</span>
+                    </div>
+                  )}
+
+                  {error && (
+                    <div className="alert alert-danger" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
+                      <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                      <span>{error}</span>
+                    </div>
+                  )}
+
+                  <div>
+                    <label style={cardLabelStyle}>Username or Email</label>
+                    <div style={cardInputWrapStyle}>
+                      <User size={16} style={{ color: "#6B7280", flexShrink: 0 }} />
+                      <input
+                        type="text"
+                        autoComplete="username"
+                        placeholder="Enter your username or email"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        style={cardInputStyle}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
+                      <label style={{ ...cardLabelStyle, marginBottom: 0 }}>Password</label>
+                      <button
+                        type="button"
+                        onClick={() => onNavigate("forgotPassword")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          color: "var(--color-primary)",
+                          cursor: "pointer",
+                          fontSize: "var(--fs-xs)",
+                          fontWeight: "var(--fw-semibold)",
+                          padding: 0,
+                        }}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                    <div style={cardInputWrapStyle}>
+                      <Lock size={16} style={{ color: "#6B7280", flexShrink: 0 }} />
+                      <input
+                        type="password"
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        style={cardInputStyle}
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="btn-primary"
+                    style={{ width: "100%", justifyContent: "center", marginTop: "var(--space-2)" }}
+                  >
+                    {isLoading ? "Logging in..." : "Login"} <ArrowRight size={16} />
+                  </button>
+                </form>
+              </div>
+
+              {/* ---- Panel 2: Create Account ---- */}
+              <div style={{ width: "50%", paddingLeft: "2px", boxSizing: "border-box" }}>
+                {pendingRegEmail ? (
+                  <form onSubmit={handleVerifyRegistrationOtp} className="flex-col" style={{ textAlign: "left", gap: "var(--space-4)" }}>
+                    {registerInfo && (
+                      <div className="alert alert-info" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
+                        <Mail size={15} style={{ flexShrink: 0 }} />
+                        <span>{registerInfo}</span>
+                      </div>
+                    )}
+
+                    {registerError && (
+                      <div className="alert alert-danger" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
+                        <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                        <span>{registerError}</span>
+                      </div>
+                    )}
+
+                    <div style={{ fontSize: "var(--fs-xs)", color: "#4B5563" }}>
+                      Verifying email: <strong style={{ color: "#111827" }}>{maskedRegEmail}</strong>
+                    </div>
+
+                    <div>
+                      <label style={cardLabelStyle}>6-Digit Email OTP</label>
+                      <div style={cardInputWrapStyle}>
+                        <Lock size={16} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          placeholder="Enter 6-digit code"
+                          value={regOtp}
+                          onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                          style={{ ...cardInputStyle, letterSpacing: "0.25em", fontWeight: "var(--fw-semibold)" }}
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={isRegistering}
+                      className="btn-primary"
+                      style={{ width: "100%", justifyContent: "center" }}
+                    >
+                      {isRegistering ? "Verifying..." : "Verify Email & Create Account"} <CheckCircle2 size={16} />
+                    </button>
+
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "var(--fs-xs)" }}>
+                      <button
+                        type="button"
+                        disabled={isRegistering}
+                        onClick={handleResendRegistrationOtp}
+                        style={{ background: "none", border: "none", color: "var(--color-primary)", fontWeight: "var(--fw-semibold)", cursor: "pointer", padding: 0 }}
+                      >
+                        Resend OTP
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPendingRegEmail("");
+                          setRegOtp("");
+                          setRegisterError("");
+                          setRegisterInfo("");
+                        }}
+                        style={{ background: "none", border: "none", color: "#4B5563", cursor: "pointer", padding: 0 }}
+                      >
+                        Edit registration details
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                <form onSubmit={handleRegister} className="flex-col" style={{ textAlign: "left", gap: "var(--space-3)" }}>
+                  {registerError && (
+                    <div className="alert alert-danger" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
+                      <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                      <span>{registerError}</span>
+                    </div>
+                  )}
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                    <div>
+                      <label style={cardLabelStyle}>Username</label>
+                      <div style={cardInputWrapStyle}>
+                        <User size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="text"
+                          placeholder="Username"
+                          value={registerForm.username}
+                          onChange={updateRegisterField("username")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={cardLabelStyle}>Email</label>
+                      <div style={cardInputWrapStyle}>
+                        <Mail size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="email"
+                          placeholder="Email address"
+                          value={registerForm.email}
+                          onChange={updateRegisterField("email")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                    <div>
+                      <label style={cardLabelStyle}>First Name</label>
+                      <div style={cardInputWrapStyle}>
+                        <input
+                          type="text"
+                          placeholder="First name"
+                          value={registerForm.firstName}
+                          onChange={updateRegisterField("firstName")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={cardLabelStyle}>Last Name</label>
+                      <div style={cardInputWrapStyle}>
+                        <input
+                          type="text"
+                          placeholder="Last name"
+                          value={registerForm.lastName}
+                          onChange={updateRegisterField("lastName")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                    <div>
+                      <label style={cardLabelStyle}>NIC</label>
+                      <div style={cardInputWrapStyle}>
+                        <CreditCard size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="text"
+                          placeholder="NIC number"
+                          value={registerForm.nic}
+                          onChange={updateRegisterField("nic")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={cardLabelStyle}>Date of Birth</label>
+                      <div style={cardInputWrapStyle}>
+                        <Calendar size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="date"
+                          value={registerForm.dob}
+                          onChange={updateRegisterField("dob")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                    <div>
+                      <label style={cardLabelStyle}>Phone Number</label>
+                      <div style={cardInputWrapStyle}>
+                        <Phone size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="tel"
+                          placeholder="07XXXXXXXX"
+                          value={registerForm.phone1}
+                          onChange={updateRegisterField("phone1")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={cardLabelStyle}>Address</label>
+                      <div style={cardInputWrapStyle}>
+                        <MapPin size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="text"
+                          placeholder="Your address"
+                          value={registerForm.address}
+                          onChange={updateRegisterField("address")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+                    <div>
+                      <label style={cardLabelStyle}>Password</label>
+                      <div style={cardInputWrapStyle}>
+                        <Lock size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="password"
+                          placeholder="Min 6 chars"
+                          value={registerForm.password}
+                          onChange={updateRegisterField("password")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label style={cardLabelStyle}>Repeat Password</label>
+                      <div style={cardInputWrapStyle}>
+                        <Lock size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                        <input
+                          type="password"
+                          placeholder="Repeat password"
+                          value={registerForm.repeatPassword}
+                          onChange={updateRegisterField("repeatPassword")}
+                          style={cardInputStyle}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isRegistering}
+                    className="btn-primary"
+                    style={{ width: "100%", justifyContent: "center", marginTop: "var(--space-2)" }}
+                  >
+                    {isRegistering ? "Sending OTP..." : "Create Account"} <UserPlus size={16} />
+                  </button>
+                </form>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
