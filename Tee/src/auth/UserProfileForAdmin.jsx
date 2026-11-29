@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Pencil,
   Phone,
@@ -9,24 +9,39 @@ import {
   UserCheck,
   AlertTriangle,
   Shield,
+  ArrowLeft,
 } from "lucide-react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import EditProfileModal from "./EditProfileModal.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 const initialProfile = {
-  name: "Hashanth J",
-  initials: "HJ",
-  role: "Manager",
-  employeeId: "EF00123",
-  joined: "Mar 2022",
-  tenure: "2 years",
-  phone: "070654164",
-  address: "Block 4, Staff Quarters",
-  email: "harshanth@example.com",
-  status: "Active", // "Active" | "Deactivated"
+  id: null,
+  name: "Loading...",
+  initials: "US",
+  role: "Worker",
+  employeeId: "—",
+  joined: "—",
+  tenure: "—",
+  phone: "—",
+  address: "—",
+  email: "—",
+  status: "Active",
 };
+
+function toInitials(name) {
+  return (
+    (name || "U")
+      .split(" ")
+      .filter(Boolean)
+      .map((n) => n[0])
+      .join("")
+      .substring(0, 2)
+      .toUpperCase() || "U"
+  );
+}
 
 /**
  * UserProfileForAdmin
@@ -49,30 +64,110 @@ export default function UserProfileForAdmin({ onNavigate = () => { } }) {
     setTimeout(() => setActionSuccessMessage(""), 3500);
   };
 
+  const getTargetUserId = useCallback(() => {
+    const selected = localStorage.getItem("selected_user_id");
+    if (selected) return Number(selected);
+    const own = localStorage.getItem("user_id");
+    if (own) return Number(own);
+    try {
+      const parsed = JSON.parse(localStorage.getItem("user") || "{}");
+      if (parsed.id) return parsed.id;
+    } catch {}
+    return null;
+  }, []);
+
+  const loadTargetUser = useCallback(async () => {
+    const targetId = getTargetUserId();
+    if (!targetId) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/users/${targetId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setUser({
+        ...initialProfile,
+        ...data,
+        initials: toInitials(data.name),
+        phone: data.phone_num || "Not set",
+        address: data.address || "Not set",
+        status: data.is_active ? "Active" : "Deactivated",
+      });
+      setSelectedRole(data.role || "Worker");
+    } catch {}
+  }, [getTargetUserId]);
+
+  useEffect(() => {
+    loadTargetUser();
+  }, [loadTargetUser]);
+
   // Handle Edit Profile Save
-  const handleSaveProfile = (updatedData) => {
-    setUser((prev) => ({ ...prev, ...updatedData }));
-    showNotification("User profile updated successfully!");
+  const handleSaveProfile = async (updatedData) => {
+    if (!user.id) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/users/${user.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: updatedData.name,
+          email: updatedData.email,
+          phone_num: updatedData.phone,
+          address: updatedData.address,
+        }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setUser((prev) => ({
+          ...prev,
+          ...saved,
+          initials: toInitials(saved.name),
+          phone: saved.phone_num || "Not set",
+          address: saved.address || "Not set",
+        }));
+        showNotification("User profile updated successfully!");
+      }
+    } catch {}
   };
 
   // Handle Change Role Save
-  const handleSaveRole = (e) => {
+  const handleSaveRole = async (e) => {
     e.preventDefault();
-    setUser((prev) => ({ ...prev, role: selectedRole }));
-    setIsRoleModalOpen(false);
-    showNotification(`User role changed to ${selectedRole} successfully!`);
+    if (!user.id) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/users/${user.id}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: selectedRole }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setUser((prev) => ({ ...prev, role: saved.role }));
+        setIsRoleModalOpen(false);
+        showNotification(`User role changed to ${saved.role} successfully!`);
+      }
+    } catch {}
   };
 
   // Handle Deactivate / Activate Status Toggle
-  const handleToggleStatus = () => {
-    const newStatus = user.status === "Active" ? "Deactivated" : "Active";
-    setUser((prev) => ({ ...prev, status: newStatus }));
-    setIsDeactivateModalOpen(false);
-    showNotification(
-      newStatus === "Deactivated"
-        ? "User has been deactivated."
-        : "User has been reactivated successfully."
-    );
+  const handleToggleStatus = async () => {
+    if (!user.id) return;
+    const nextIsActive = user.status !== "Active";
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/users/${user.id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: nextIsActive }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        const newStatus = saved.is_active ? "Active" : "Deactivated";
+        setUser((prev) => ({ ...prev, is_active: saved.is_active, status: newStatus }));
+        setIsDeactivateModalOpen(false);
+        showNotification(
+          newStatus === "Deactivated"
+            ? "User has been deactivated."
+            : "User has been reactivated successfully."
+        );
+      }
+    } catch {}
   };
 
   const statusItems = [
@@ -103,10 +198,20 @@ export default function UserProfileForAdmin({ onNavigate = () => { } }) {
 
       {/* ---- Main Layout (Sidebar + Main Content) ---- */}
       <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-        <RoleSidebar activeItem="BlockManagement" onNavigate={onNavigate} />
+        <RoleSidebar activeItem="users" onNavigate={onNavigate} />
 
         {/* ---- Profile Content ---- */}
         <main style={{ flex: 1, minWidth: 0, paddingBottom: "var(--space-12)", overflowX: "hidden" }}>
+          <div style={{ padding: "var(--space-3) var(--space-6)", background: "var(--color-card)", borderBottom: "1px solid var(--color-border)" }}>
+            <button
+              type="button"
+              className="btn-secondary"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 12px", fontSize: "12px" }}
+              onClick={() => onNavigate("users")}
+            >
+              <ArrowLeft size={15} /> Back to User Management
+            </button>
+          </div>
           {/* Cover Banner */}
           <div
             style={{
@@ -174,25 +279,33 @@ export default function UserProfileForAdmin({ onNavigate = () => { } }) {
                   flexWrap: "wrap",
                 }}
               >
-                {/* 1. Deactivate Button */}
-                <button
-                  type="button"
-                  onClick={() => setIsDeactivateModalOpen(true)}
-                  style={{
-                    background: user.status === "Active" ? "rgba(229, 57, 53, 0.12)" : "rgba(67, 160, 71, 0.14)",
-                    color: user.status === "Active" ? "var(--color-danger)" : "var(--color-success)",
-                    border: "none",
-                    borderRadius: "var(--radius-sm)",
-                    padding: "var(--space-2) var(--space-4)",
-                    fontSize: "var(--fs-sm)",
-                    fontWeight: "var(--fw-semibold)",
-                    cursor: "pointer",
-                    transition: "opacity var(--transition-fast)",
-                  }}
-                  className="hover-fade"
-                >
-                  {user.status === "Active" ? "Deactivate" : "Activate"}
-                </button>
+                {/* 1. Deactivate Button (hidden for own admin account immediately, no flash) */}
+                {(() => {
+                  const ownId = Number(localStorage.getItem("user_id") || 0);
+                  const targetId = user.id ?? getTargetUserId();
+                  const isSelf = Boolean(ownId && targetId && targetId === ownId);
+                  if (!user.id || (isSelf && user.status === "Active")) return null;
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setIsDeactivateModalOpen(true)}
+                      style={{
+                        background: user.status === "Active" ? "rgba(229, 57, 53, 0.12)" : "rgba(67, 160, 71, 0.14)",
+                        color: user.status === "Active" ? "var(--color-danger)" : "var(--color-success)",
+                        border: "none",
+                        borderRadius: "var(--radius-sm)",
+                        padding: "var(--space-2) var(--space-4)",
+                        fontSize: "var(--fs-sm)",
+                        fontWeight: "var(--fw-semibold)",
+                        cursor: "pointer",
+                        transition: "opacity var(--transition-fast)",
+                      }}
+                      className="hover-fade"
+                    >
+                      {user.status === "Active" ? "Deactivate" : "Activate"}
+                    </button>
+                  );
+                })()}
 
                 {/* 2. Change Role Button */}
                 <button
