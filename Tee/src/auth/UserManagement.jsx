@@ -7,8 +7,8 @@ import {
   UserPlus,
   Upload,
   CheckCircle,
-  XCircle,
-  Trash2,
+  PauseCircle,
+  Ban,
   Eye,
   X,
   Shield,
@@ -44,6 +44,20 @@ function getRoleBadgeClass(role) {
   return "badge-success";
 }
 
+function normalizeUserStatus(status) {
+  const s = String(status || "active").trim().toLowerCase();
+  if (["active", "pending", "hold", "deactivated"].includes(s)) return s;
+  return "pending";
+}
+
+function getStatusBadge(status) {
+  const s = normalizeUserStatus(status);
+  if (s === "active") return <span className="badge badge-success">Active</span>;
+  if (s === "hold") return <span className="badge badge-info">Hold</span>;
+  if (s === "deactivated") return <span className="badge badge-danger">Deactivated</span>;
+  return <span className="badge badge-warning">Pending</span>;
+}
+
 export default function UserManagement({ onNavigate = () => {} }) {
   const [users, setUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,7 +73,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
 
@@ -70,12 +84,12 @@ export default function UserManagement({ onNavigate = () => {} }) {
     phone_num: "",
     role: "Worker",
     password: "",
-    is_active: true,
+    status: "active",
   });
 
   // Bulk CSV text
   const [bulkCsvText, setBulkCsvText] = useState(
-    "name,email,password,role,phone_num,is_active\n"
+    "name,email,password,role,phone_num,status\n"
   );
   const [bulkResult, setBulkResult] = useState(null);
 
@@ -119,17 +133,19 @@ export default function UserManagement({ onNavigate = () => {} }) {
   // Summary counts
   const summary = useMemo(() => {
     const total = users.length;
-    const active = users.filter((u) => Boolean(u.is_active)).length;
-    const inactive = total - active;
-    return { total, active, inactive };
+    const active = users.filter((u) => normalizeUserStatus(u.status) === "active").length;
+    const pending = users.filter((u) => normalizeUserStatus(u.status) === "pending").length;
+    const hold = users.filter((u) => normalizeUserStatus(u.status) === "hold").length;
+    const deactivated = users.filter((u) => normalizeUserStatus(u.status) === "deactivated").length;
+    return { total, active, pending, hold, deactivated };
   }, [users]);
 
   // Fast client-side instant search across all user details + status & role filters
   const filteredUsers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return users.filter((u) => {
-      if (statusFilter === "active" && !u.is_active) return false;
-      if (statusFilter === "inactive" && u.is_active) return false;
+      const userStatus = normalizeUserStatus(u.status);
+      if (statusFilter !== "all" && userStatus !== statusFilter) return false;
       if (
         roleFilter !== "all" &&
         !(u.role || "").toLowerCase().includes(roleFilter.toLowerCase())
@@ -141,7 +157,6 @@ export default function UserManagement({ onNavigate = () => {} }) {
         (u.role || "").toLowerCase() === "worker"
           ? `w-${u.id}`
           : `usr-${String(u.id).padStart(3, "0")}`;
-      const statusText = u.is_active ? "active" : "inactive pending deactivated";
       const haystack = [
         u.id,
         empId,
@@ -149,7 +164,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
         u.email,
         u.phone_num,
         u.role,
-        statusText,
+        userStatus,
       ]
         .filter(Boolean)
         .join(" ")
@@ -169,18 +184,22 @@ export default function UserManagement({ onNavigate = () => {} }) {
     setPage(1);
   }, [searchQuery, statusFilter, roleFilter]);
 
-  const handleToggleStatus = async (user) => {
+  const handleChangeStatus = async (user, nextStatus) => {
     try {
       const res = await authFetch(`${API_BASE_URL}/api/users/${user.id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_active: !user.is_active }),
+        body: JSON.stringify({ status: nextStatus }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || "Failed to update user status.");
-      showToast(
-        `${user.name} is now ${!user.is_active ? "Active (Approved)" : "Deactivated"}.`
-      );
+      const labelMap = {
+        active: "Active",
+        pending: "Pending",
+        hold: "On Hold",
+        deactivated: "Permanently Deactivated",
+      };
+      showToast(`${user.name} is now ${labelMap[nextStatus] || nextStatus}.`);
       await loadUsers();
     } catch (err) {
       setError(err.message);
@@ -210,7 +229,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
         phone_num: "",
         role: "Worker",
         password: "",
-        is_active: true,
+        status: "active",
       });
       showToast(`User "${data.name}" created successfully.`);
       await loadUsers();
@@ -230,15 +249,20 @@ export default function UserManagement({ onNavigate = () => {} }) {
     const hasHeader = lines[0].toLowerCase().includes("email");
     const dataLines = hasHeader ? lines.slice(1) : lines;
     return dataLines.map((line) => {
-      const [name = "", email = "", password = "", role = "Worker", phone_num = "", activeRaw = "true"] =
+      const [name = "", email = "", password = "", role = "Worker", phone_num = "", statusRaw = "active"] =
         line.split(",").map((c) => c.trim());
+      const normalized = statusRaw.toLowerCase();
+      let status = "active";
+      if (["false", "0", "no", "pending"].includes(normalized)) status = "pending";
+      else if (normalized === "hold") status = "hold";
+      else if (["deactivated", "deactivate"].includes(normalized)) status = "deactivated";
       return {
         name,
         email,
         password,
         role: role || "Worker",
         phone_num,
-        is_active: !["false", "0", "no", "inactive"].includes(activeRaw.toLowerCase()),
+        status,
       };
     });
   };
@@ -257,9 +281,9 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
   const handleDownloadSampleCsv = () => {
     const sample =
-      "name,email,password,role,phone_num,is_active\n" +
-      "kamal_perera,kamal@tee.lk,TempPass123,Worker,0771234567,true\n" +
-      "nimal_silva,nimal@tee.lk,TempPass123,Supervisor,0719876543,true\n";
+      "name,email,password,role,phone_num,status\n" +
+      "kamal_perera,kamal@tee.lk,TempPass123,Worker,0771234567,active\n" +
+      "nimal_silva,nimal@tee.lk,TempPass123,Supervisor,0719876543,active\n";
     const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -275,7 +299,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
     setBulkResult(null);
     const parsed = parseCsvToUsers(bulkCsvText).filter((u) => u.name && u.email && u.password);
     if (!parsed.length) {
-      setModalError("Please provide at least one valid row: name,email,password,role,phone_num,is_active");
+      setModalError("Please provide at least one valid row: name,email,password,role,phone_num,status");
       return;
     }
     setIsSubmitting(true);
@@ -297,23 +321,12 @@ export default function UserManagement({ onNavigate = () => {} }) {
     }
   };
 
-  const handleDeleteUser = async () => {
-    if (!deleteTarget) return;
+  const handleConfirmDeactivate = async () => {
+    if (!deactivateTarget) return;
     setIsSubmitting(true);
     try {
-      const res = await authFetch(`${API_BASE_URL}/api/users/${deleteTarget.id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.detail || "Failed to delete user.");
-      }
-      showToast(`Deleted user "${deleteTarget.name}".`);
-      setDeleteTarget(null);
-      await loadUsers();
-    } catch (err) {
-      setError(err.message);
-      setDeleteTarget(null);
+      await handleChangeStatus(deactivateTarget, "deactivated");
+      setDeactivateTarget(null);
     } finally {
       setIsSubmitting(false);
     }
@@ -455,7 +468,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
               <div
                 className="card"
                 style={{ padding: "var(--space-4)", cursor: "pointer" }}
-                onClick={() => setStatusFilter("inactive")}
+                onClick={() => setStatusFilter("pending")}
               >
                 <div className="flex-between">
                   <span className="text-muted" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
@@ -464,7 +477,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
                   <UserX size={20} color="#D97706" />
                 </div>
                 <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: 6, color: "#D97706" }}>
-                  {summary.inactive}
+                  {summary.pending}
                 </div>
               </div>
             </div>
@@ -501,7 +514,9 @@ export default function UserManagement({ onNavigate = () => {} }) {
                 >
                   <option value="all">All Status ({summary.total})</option>
                   <option value="active">Active ({summary.active})</option>
-                  <option value="inactive">Pending ({summary.inactive})</option>
+                  <option value="pending">Pending ({summary.pending})</option>
+                  <option value="hold">Hold ({summary.hold})</option>
+                  <option value="deactivated">Deactivated ({summary.deactivated})</option>
                 </select>
 
                 <select
@@ -570,11 +585,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
                             <span className={`badge ${getRoleBadgeClass(u.role)}`}>{u.role}</span>
                           </td>
                           <td style={{ padding: "12px 16px" }}>
-                            {u.is_active ? (
-                              <span className="badge badge-success">Active</span>
-                            ) : (
-                              <span className="badge badge-warning">Pending</span>
-                            )}
+                            {getStatusBadge(u.status)}
                           </td>
                           <td style={{ padding: "12px 16px", textAlign: "right" }}>
                             <div style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
@@ -588,20 +599,42 @@ export default function UserManagement({ onNavigate = () => {} }) {
                               >
                                 <Eye size={17} />
                               </button>
-                              <button
-                                type="button"
-                                className="btn-icon"
-                                style={{
-                                  color: "#DC2626",
-                                  opacity: u.id === currentUserId ? 0.35 : 1,
-                                  cursor: u.id === currentUserId ? "not-allowed" : "pointer",
-                                }}
-                                disabled={u.id === currentUserId}
-                                onClick={() => setDeleteTarget(u)}
-                                title={u.id === currentUserId ? "Cannot delete yourself" : "Delete User"}
-                              >
-                                <Trash2 size={16} />
-                              </button>
+                              {u.id !== currentUserId && normalizeUserStatus(u.status) !== "deactivated" && (
+                                <>
+                                  {(normalizeUserStatus(u.status) === "pending" ||
+                                    normalizeUserStatus(u.status) === "hold") && (
+                                    <button
+                                      type="button"
+                                      className="btn-icon"
+                                      style={{ color: "#16A34A" }}
+                                      onClick={() => handleChangeStatus(u, "active")}
+                                      title={normalizeUserStatus(u.status) === "pending" ? "Approve User" : "Reactivate User"}
+                                    >
+                                      <CheckCircle size={16} />
+                                    </button>
+                                  )}
+                                  {normalizeUserStatus(u.status) === "active" && (
+                                    <button
+                                      type="button"
+                                      className="btn-icon"
+                                      style={{ color: "#D97706" }}
+                                      onClick={() => handleChangeStatus(u, "hold")}
+                                      title="Put User On Hold"
+                                    >
+                                      <PauseCircle size={16} />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="btn-icon"
+                                    style={{ color: "#DC2626" }}
+                                    onClick={() => setDeactivateTarget(u)}
+                                    title="Permanently Deactivate User"
+                                  >
+                                    <Ban size={16} />
+                                  </button>
+                                </>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -741,8 +774,10 @@ export default function UserManagement({ onNavigate = () => {} }) {
               <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2, fontSize: "0.9rem" }}>
                 <input
                   type="checkbox"
-                  checked={singleForm.is_active}
-                  onChange={(e) => setSingleForm((p) => ({ ...p, is_active: e.target.checked }))}
+                  checked={singleForm.status === "active"}
+                  onChange={(e) =>
+                    setSingleForm((p) => ({ ...p, status: e.target.checked ? "active" : "pending" }))
+                  }
                 />
                 <span>Activate account immediately</span>
               </label>
@@ -773,7 +808,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
               </button>
             </div>
             <p className="text-muted" style={{ fontSize: "0.85rem", marginTop: 0 }}>
-              Upload a CSV file or paste rows with columns: <code>name,email,password,role,phone_num,is_active</code>
+              Upload a CSV file or paste rows with columns: <code>name,email,password,role,phone_num,status</code>
             </p>
             <div style={{ display: "flex", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
               <label className="btn-secondary" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
@@ -838,18 +873,19 @@ export default function UserManagement({ onNavigate = () => {} }) {
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {deleteTarget && (
-        <div className="modal-backdrop" onClick={() => setDeleteTarget(null)}>
+      {/* Permanent Deactivate Confirmation Modal */}
+      {deactivateTarget && (
+        <div className="modal-backdrop" onClick={() => setDeactivateTarget(null)}>
           <div className="modal-card" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
             <h2 className="section-title" style={{ marginTop: 0, color: "#DC2626" }}>
-              Delete User
+              Permanently Deactivate User
             </h2>
             <p>
-              Are you sure you want to permanently delete <strong>{deleteTarget.name}</strong> ({deleteTarget.email})?
+              Are you sure you want to permanently deactivate <strong>{deactivateTarget.name}</strong> ({deactivateTarget.email})?
+              They will no longer be able to log in, and this action cannot be undone.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
-              <button type="button" className="btn-secondary" onClick={() => setDeleteTarget(null)}>
+              <button type="button" className="btn-secondary" onClick={() => setDeactivateTarget(null)}>
                 Cancel
               </button>
               <button
@@ -857,7 +893,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
                 className="btn-primary"
                 style={{ background: "#DC2626", borderColor: "#DC2626" }}
                 disabled={isSubmitting}
-                onClick={handleDeleteUser}
+                onClick={handleConfirmDeactivate}
               >
                 {isSubmitting ? "Deleting..." : "Delete"}
               </button>
