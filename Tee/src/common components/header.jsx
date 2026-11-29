@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Bell, Search, ChevronDown, User, Settings, LogOut, Moon, Sun } from "lucide-react";
+import { API_BASE_URL, getAuthHeaders, clearStoredAuthSession } from "../services/authFetch.js";
 
 const THEME_KEY = "tee-theme";
 const AUTH_LOCAL_KEYS = [
@@ -60,13 +61,7 @@ function getStoredUser() {
 }
 
 export function clearAuthSession() {
-  if (typeof window === "undefined") return;
-  AUTH_LOCAL_KEYS.forEach((key) => {
-    localStorage.removeItem(key);
-    sessionStorage.removeItem(key);
-  });
-  sessionStorage.removeItem("tee-worker");
-  sessionStorage.removeItem("tee-user");
+  clearStoredAuthSession();
 }
 
 function applyTheme(theme) {
@@ -139,8 +134,16 @@ export default function Header({
           }
         : storedUser;
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false);
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+      });
+    } catch {
+      // Proceed with local session cleanup even if network call fails
+    }
     clearAuthSession();
     if (typeof onLogout === "function") {
       onLogout();

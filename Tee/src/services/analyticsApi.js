@@ -1,4 +1,4 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+import { API_BASE_URL, authFetch, getAuthHeaders } from "./authFetch.js";
 
 function buildQuery(filters = {}) {
   const params = new URLSearchParams();
@@ -52,8 +52,8 @@ export function getBlockDiseaseSummary(filters) {
 }
 
 export async function getPlantationBlocks() {
-  const response = await fetch(`${API_BASE_URL}/api/blocks`, {
-    headers: { Accept: "application/json" },
+  const response = await authFetch(`${API_BASE_URL}/api/blocks`, {
+    headers: getAuthHeaders({ Accept: "application/json" }),
   });
   if (!response.ok) throw new Error("Unable to load plantation blocks.");
   const data = await response.json();

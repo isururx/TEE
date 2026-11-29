@@ -34,7 +34,6 @@ export default function AdminSidebar({
       label: "User & Access Control",
       items: [
         { key: "users", label: "User Management", icon: Users },
-        { key: "adminProfile", label: "Admin Profile", icon: Shield },
       ],
     },
     {
