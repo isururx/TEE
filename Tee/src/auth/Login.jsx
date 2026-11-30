@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
+  Shield,
 } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
@@ -28,6 +29,7 @@ const initialRegisterForm = {
   address: "",
   dob: "",
   phone1: "",
+  role: "Worker",
   password: "",
   repeatPassword: "",
 };
@@ -199,6 +201,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
           address: registerForm.address.trim(),
           dob: registerForm.dob,
           phone_num: registerForm.phone1.trim(),
+          role: registerForm.role || "Worker",
           password: registerForm.password,
         }),
       });
@@ -735,6 +738,24 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                           style={cardInputStyle}
                         />
                       </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={cardLabelStyle}>Role Type</label>
+                    <div style={cardInputWrapStyle}>
+                      <Shield size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
+                      <select
+                        value={registerForm.role}
+                        onChange={updateRegisterField("role")}
+                        style={{ ...cardInputStyle, cursor: "pointer" }}
+                        aria-label="Role Type"
+                      >
+                        <option value="Worker">Worker</option>
+                        <option value="Supervisor">Supervisor</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Admin">Admin</option>
+                      </select>
                     </div>
                   </div>
 
