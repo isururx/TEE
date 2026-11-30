@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
+import { authRequest } from "./authSession.js";
 
 const initialRegisterForm = {
   username: "",
