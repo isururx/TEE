@@ -14,6 +14,7 @@ import {
 import Footer from "../common components/footer.jsx";
 import OtpResent from "./OtpResent.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
+import { authRequest, saveSession } from "./authSession.js";
 
 const METHODS = [
   { id: "email", label: "Email Verification", detail: `Send code to ${localStorage.getItem("verification_email") || "your registered email"}`, icon: Mail },
