@@ -12,6 +12,8 @@ import {
   UserPlus,
   AlertCircle,
   CheckCircle2,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
@@ -66,12 +68,15 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
   // Login state
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   // Register state
   const [registerForm, setRegisterForm] = useState(initialRegisterForm);
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegRepeatPassword, setShowRegRepeatPassword] = useState(false);
   const [registerError, setRegisterError] = useState("");
   const [registerInfo, setRegisterInfo] = useState("");
   const [pendingRegEmail, setPendingRegEmail] = useState("");
@@ -502,12 +507,30 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                     <div style={cardInputWrapStyle}>
                       <Lock size={16} style={{ color: "#6B7280", flexShrink: 0 }} />
                       <input
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         style={cardInputStyle}
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        title={showPassword ? "Hide password" : "Show password"}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          color: "#6B7280",
+                          cursor: "pointer",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
                     </div>
                   </div>
 
@@ -720,12 +743,30 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                       <div style={cardInputWrapStyle}>
                         <Lock size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
-                          type="password"
+                          type={showRegPassword ? "text" : "password"}
                           placeholder="Min 6 chars"
                           value={registerForm.password}
                           onChange={updateRegisterField("password")}
                           style={cardInputStyle}
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowRegPassword((prev) => !prev)}
+                          aria-label={showRegPassword ? "Hide password" : "Show password"}
+                          title={showRegPassword ? "Hide password" : "Show password"}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            padding: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            color: "#6B7280",
+                            cursor: "pointer",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {showRegPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
                       </div>
                     </div>
                     <div>
@@ -733,12 +774,30 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                       <div style={cardInputWrapStyle}>
                         <Lock size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
-                          type="password"
+                          type={showRegRepeatPassword ? "text" : "password"}
                           placeholder="Repeat password"
                           value={registerForm.repeatPassword}
                           onChange={updateRegisterField("repeatPassword")}
                           style={cardInputStyle}
                         />
+                        <button
+                          type="button"
+                          onClick={() => setShowRegRepeatPassword((prev) => !prev)}
+                          aria-label={showRegRepeatPassword ? "Hide password" : "Show password"}
+                          title={showRegRepeatPassword ? "Hide password" : "Show password"}
+                          style={{
+                            background: "none",
+                            border: "none",
+                            padding: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            color: "#6B7280",
+                            cursor: "pointer",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {showRegRepeatPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                        </button>
                       </div>
                     </div>
                   </div>
