@@ -191,15 +191,6 @@ export default function Header({
           />
         </div>
 
-        <button
-          className="btn-icon"
-          aria-label="Toggle theme"
-          onClick={toggleTheme}
-          style={{ marginRight: "var(--space-2)" }}
-        >
-          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-
         <div style={{ position: "relative" }}>
           <button
             className="btn-icon"
@@ -282,7 +273,13 @@ export default function Header({
               >
                 <User size={15} /> Profile
               </div>
-              <div className="dropdown-item">
+              <div
+                className="dropdown-item"
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.dispatchEvent(new CustomEvent("tee-navigate", { detail: "settings" }));
+                }}
+              >
                 <Settings size={15} /> Settings
               </div>
               <div className="dropdown-item" onClick={handleLogout}>
