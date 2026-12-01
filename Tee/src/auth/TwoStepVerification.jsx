@@ -16,11 +16,6 @@ import OtpResent from "./OtpResent.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
 import { authRequest, saveSession } from "./authSession.js";
 
-const METHODS = [
-  { id: "email", label: "Email Verification", detail: `Send code to ${localStorage.getItem("verification_email") || "your registered email"}`, icon: Mail },
-  { id: "sms", label: "SMS Verification", detail: `Send code to ${localStorage.getItem("verification_phone") || "your registered phone"}`, icon: Smartphone },
-];
-
 /**
  * TwoStepVerification
  * 2-Step Verification / OTP Screen fully styled with index.css classes & design tokens.
@@ -44,6 +39,11 @@ export default function TwoStepVerification({
   const [maskedPhone, setMaskedPhone] = useState(localStorage.getItem("verification_phone") || "No phone number configured");
   const [showMethodModal, setShowMethodModal] = useState(false);
   const [isResentView, setIsResentView] = useState(false);
+
+  const methods = [
+    { id: "email", label: "Email Verification", detail: `Send code to ${localStorage.getItem("verification_email") || email}`, icon: Mail },
+    { id: "sms", label: "SMS Verification", detail: `Send code to ${maskedPhone || localStorage.getItem("verification_phone") || "your registered phone"}`, icon: Smartphone },
+  ];
 
   const inputRefs = [useRef(null), useRef(null), useRef(null), useRef(null), useRef(null), useRef(null)];
 
@@ -550,7 +550,7 @@ export default function TwoStepVerification({
             </div>
 
             <div className="flex-col gap-sm" style={{ padding: "var(--space-2) 0 var(--space-4)" }}>
-              {METHODS.map(({ id, label, detail, icon: Icon }) => {
+              {methods.map(({ id, label, detail, icon: Icon }) => {
                 const isSelected = verificationMethod === id;
                 return (
                   <label
