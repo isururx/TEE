@@ -24,6 +24,8 @@ import TrackAttendance from "./worker_block/track_attendence.jsx";
 import InventoryManagement from "./inventory/inventory_management.jsx";
 import SupplierManagement from "./inventory/supplier_management.jsx";
 import ActivityLogs from "./auth/ActivityLogs.jsx";
+import Settings from "./auth/Settings.jsx";
+import NotFound from "./common components/NotFound.jsx";
 import WorkerManagement from "./worker_block/worker_management.jsx";
 import WorkerMyTasks from "./worker_block/WorkerMyTasks.jsx";
 import { getStoredRole } from "./common components/sidebars/RoleSidebar.jsx";
@@ -46,6 +48,7 @@ const PAGE_ROUTE_MAP = {
   createAccountStaff: "/users",
   users: "/users",
   profile: "/profile",
+  settings: "/settings",
   userProfileForAdmin: "/admin/profile",
   adminProfile: "/admin/profile",
   dashboard: "/dashboard",
@@ -166,30 +169,27 @@ function App() {
     let active = true;
     const restoreSession = async () => {
       if (!getAccessToken()) {
-        if (active) setAuthReady(true);
         return;
       }
       try {
         const user = await loadCurrentUser();
-        if (active) {
-          setAuthenticatedUser(user);
-          if (user.role) localStorage.setItem("user_role", user.role);
-          setCurrentPage("dashboard");
+        if (active && user?.role) {
+          localStorage.setItem("user_role", user.role);
         }
       } catch (error) {
-        clearSession();
-        if (active) {
-          setAuthenticatedUser(null);
-          setCurrentPage("login");
+        if (error?.status === 401 || error?.status === 403) {
+          clearSession();
+          if (active) {
+            navigate("/login", { replace: true });
+          }
         }
-      } finally {
-        if (active) setAuthReady(true);
       }
     };
     const handleAuthChanged = (event) => {
       const user = event?.detail?.user || null;
-      setAuthenticatedUser(user);
-      if (!user) setCurrentPage("login");
+      if (!user) {
+        navigate("/login", { replace: true });
+      }
     };
     restoreSession();
     window.addEventListener("tee-auth-changed", handleAuthChanged);
@@ -197,7 +197,7 @@ function App() {
       active = false;
       window.removeEventListener("tee-auth-changed", handleAuthChanged);
     };
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -353,6 +353,14 @@ function App() {
           </RequireAuth>
         }
       />
+      <Route
+        path="/settings"
+        element={
+          <RequireAuth allowedRoles={ALL_ROLES}>
+            <Settings onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
 
       {/* Operations & Management Routes */}
       <Route
@@ -446,8 +454,11 @@ function App() {
         }
       />
 
-      {/* Fallback */}
-      <Route path="*" element={<Navigate to={homePath} replace />} />
+      {/* 404 Not Found */}
+      <Route
+        path="*"
+        element={<NotFound onNavigate={handleNavigate} isAuthenticated={hasAuthSession()} />}
+      />
     </Routes>
   );
 }
