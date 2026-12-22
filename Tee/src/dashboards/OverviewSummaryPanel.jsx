@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 function getDateRange(days) {
-  const end = new Date();
+  const now = new Date();
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const start = new Date(end);
-  start.setDate(start.getDate() - (days - 1));
+  start.setUTCDate(start.getUTCDate() - (days - 1));
   const format = (value) => {
     const year = value.getUTCFullYear();
     const month = String(value.getUTCMonth() + 1).padStart(2, "0");
