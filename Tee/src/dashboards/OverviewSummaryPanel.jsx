@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 function getDateRange(days) {
@@ -9,12 +9,13 @@ function getDateRange(days) {
     const year = value.getFullYear();
     const month = String(value.getMonth() + 1).padStart(2, "0");
     const day = String(value.getDate()).padStart(2, "0");
-    return \`\${year}-\${month}-\${day}\`;
+    return `${year}-${month}-${day}`;
   };
   return { start_date: format(start), end_date: format(end) };
 }
 
 const number = (value) => new Intl.NumberFormat().format(Number(value) || 0);
+const percentage = (value) => value == null ? "No previous-period baseline" : `${value > 0 ? "+" : ""}${value}%`;
 
 function MetricCard({ label, value, detail }) {
   return (
@@ -23,6 +24,17 @@ function MetricCard({ label, value, detail }) {
       <div style={{ color: "var(--color-text-primary)", fontSize: "var(--fs-2xl)", fontWeight: 700, margin: "8px 0 4px" }}>{value}</div>
       <div style={{ color: "var(--color-text-secondary)", fontSize: "var(--fs-xs)" }}>{detail}</div>
     </article>
+  );
+}
+
+function ComparisonCard({ title, current, previous, change, suffix = "" }) {
+  return (
+    <div style={{ padding: "var(--space-3)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", minWidth: 0 }}>
+      <div style={{ fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)", fontWeight: 600 }}>{title}</div>
+      <div style={{ fontSize: "var(--fs-lg)", color: "var(--color-text-primary)", fontWeight: 700, margin: "6px 0" }}>{number(current)}{suffix}</div>
+      <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>Previous: {number(previous)}{suffix}</div>
+      <div style={{ fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)", marginTop: 4 }}>Change: {change == null ? "No previous-period baseline" : `${change > 0 ? "+" : ""}${change}${suffix === " pp" ? " pp" : "%"}`}</div>
+    </div>
   );
 }
 
@@ -39,11 +51,9 @@ export default function OverviewSummaryPanel() {
     try {
       const range = getDateRange(Number(periodDays));
       const query = new URLSearchParams(range);
-      const response = await authFetch(\`\${API_BASE_URL}/api/analytics/overview?\${query.toString()}\`, { signal });
+      const response = await authFetch(`${API_BASE_URL}/api/analytics/overview?${query.toString()}`, { signal });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(result.detail || "Unable to load the estate overview.");
-      }
+      if (!response.ok) throw new Error(result.detail || "Unable to load the estate overview.");
       setData(result);
     } catch (requestError) {
       if (requestError.name !== "AbortError") {
@@ -61,13 +71,29 @@ export default function OverviewSummaryPanel() {
     return () => controller.abort();
   }, [loadOverview, reloadKey]);
 
+  const alerts = useMemo(() => {
+    if (!data) return [];
+    const items = [];
+    if (data.inventory_alerts > 0) {
+      items.push({ key: "inventory", title: `${number(data.inventory_alerts)} inventory item(s) are at or below minimum stock.`, detail: "Review the inventory module and arrange replenishment where required." });
+    }
+    if (data.estate_health_summary?.diseased_detections > 0) {
+      items.push({ key: "disease", title: `${number(data.estate_health_summary.diseased_detections)} disease detection record(s) were recorded in this period.`, detail: "Review the disease analytics and affected blocks." });
+    }
+    if (data.task_completion?.pending > 0) {
+      items.push({ key: "tasks", title: `${number(data.task_completion.pending)} task(s) are pending.`, detail: "Review task assignments and progress." });
+    }
+    return items;
+  }, [data]);
+
+  const comparison = data?.period_comparison;
   const cards = [
-    { label: "Active workers", value: data ? number(data.total_active_workers) : "—", detail: "Currently active and assigned in scope" },
-    { label: "Disease detections", value: data ? number(data.disease_detections_this_period) : "—", detail: \`Recorded events · last \${periodDays} days\` },
+    { label: "Active workers", value: number(data?.total_active_workers), detail: "Active workers assigned within your authorised scope" },
+    { label: "Disease detections", value: number(data?.disease_detections_this_period), detail: `Recorded events · last ${periodDays} days` },
     { label: "Inventory alerts", value: data?.inventory_alerts == null ? "N/A" : number(data.inventory_alerts), detail: data?.inventory_alerts == null ? "Not available for this data scope" : "Items at or below minimum stock" },
-    { label: "Plantation blocks", value: data ? number(data.total_blocks) : "—", detail: "Blocks in your authorised scope" },
-    { label: "Harvested quantity", value: data ? \`\${number(data.total_harvest_kg)} kg\` : "—", detail: \`Recorded harvest · last \${periodDays} days\` },
-    { label: "Task completion", value: data ? \`\${data.task_completion.completion_rate}%\` : "—", detail: \`\${number(data?.task_completion.completed)} of \${number(data?.task_completion.total)} recorded tasks\` },
+    { label: "Plantation blocks", value: number(data?.total_blocks), detail: "Blocks in your authorised scope" },
+    { label: "Harvested quantity", value: `${number(data?.total_harvest_kg)} kg`, detail: `Recorded harvest · last ${periodDays} days` },
+    { label: "Task completion", value: `${Number(data?.task_completion?.completion_rate || 0).toFixed(1)}%`, detail: `${number(data?.task_completion?.completed)} of ${number(data?.task_completion?.total)} recorded tasks completed` },
   ];
 
   return (
@@ -76,7 +102,7 @@ export default function OverviewSummaryPanel() {
         <div>
           <h2 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: 700, color: "var(--color-text-primary)" }}>Estate Overview</h2>
           <p className="text-muted" style={{ margin: "4px 0 0", fontSize: "var(--fs-xs)" }}>
-            {data?.role_scope === "supervised_blocks" ? "Your supervised blocks" : data?.role_scope === "selected_block" ? "Selected plantation block" : "Live operational summary"} · All figures use recorded system data.
+            {data?.role_scope === "supervised_blocks" ? "Your supervised blocks" : data?.role_scope === "selected_supervised_block" ? "Selected supervised block" : data?.role_scope === "selected_block" ? "Selected plantation block" : "Live operational summary"} · All figures use recorded system data.
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
@@ -98,39 +124,67 @@ export default function OverviewSummaryPanel() {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(165px, 1fr))", gap: "var(--space-3)" }}>
         {cards.map((card) => (
-          <MetricCard key={card.label} label={card.label} value={loading ? "…" : card.value} detail={card.detail} />
+          <MetricCard key={card.label} label={card.label} value={loading ? "…" : error ? "—" : card.value} detail={card.detail} />
         ))}
       </div>
 
-      {data && (
-        <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
-          <div className="flex-between" style={{ gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
-            <h3 style={{ margin: 0, fontSize: "var(--fs-md)", fontWeight: 600 }}>Recent Activity</h3>
-            <span className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{data.period.start_date} – {data.period.end_date}</span>
-          </div>
-          {data.recent_activity.length === 0 ? (
-            <p className="text-muted" style={{ margin: 0, fontSize: "var(--fs-sm)" }}>No activity was recorded for this period.</p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-              {data.recent_activity.slice(0, 5).map((item) => (
-                <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-3)", padding: "var(--space-2) 0", borderBottom: "1px solid var(--color-border)" }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{item.action}</div>
-                    <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{item.actor || "System"}{item.block_id ? \` · Block \${item.block_id}\` : ""}</div>
-                    {item.details && <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{item.details}</div>}
+      {data && !loading && (
+        <>
+          <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
+            <h3 style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-md)", fontWeight: 600 }}>Estate Alerts & Items to Review</h3>
+            {alerts.length === 0 ? (
+              <p className="text-muted" style={{ margin: 0, fontSize: "var(--fs-sm)" }}>No alert conditions were identified from the available overview data for this period.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                {alerts.map((item) => (
+                  <div key={item.key} style={{ padding: "var(--space-3)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)" }}>
+                    <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--color-text-primary)" }}>{item.title}</div>
+                    <div className="text-muted" style={{ fontSize: "var(--fs-xs)", marginTop: 4 }}>{item.detail}</div>
                   </div>
-                  <time className="text-muted" style={{ fontSize: "var(--fs-xs)", whiteSpace: "nowrap" }}>{item.timestamp ? new Date(item.timestamp).toLocaleString() : "—"}</time>
-                </div>
-              ))}
+                ))}
+              </div>
+            )}
+          </div>
+
+          {comparison && (
+            <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
+              <h3 style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-md)", fontWeight: 600 }}>Period Comparison</h3>
+              <p className="text-muted" style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-xs)" }}>Current {periodDays}-day period compared with the immediately preceding {periodDays}-day period.</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "var(--space-3)" }}>
+                <ComparisonCard title="Disease detections" current={comparison.disease_detections.current} previous={comparison.disease_detections.previous} change={comparison.disease_detections.change_percent} />
+                <ComparisonCard title="Harvested quantity" current={comparison.harvested_kg.current} previous={comparison.harvested_kg.previous} change={comparison.harvested_kg.change_percent} suffix=" kg" />
+                <ComparisonCard title="Task completion rate" current={comparison.task_completion_rate.current} previous={comparison.task_completion_rate.previous} change={comparison.task_completion_rate.change_percentage_points} suffix=" pp" />
+              </div>
             </div>
           )}
-        </div>
-      )}
 
-      {data && (
-        <p className="text-muted" style={{ fontSize: "var(--fs-xs)", margin: "8px 0 0" }}>
-          Estate health summary: {number(data.estate_health_summary.diseased_detections)} diseased and {number(data.estate_health_summary.healthy_detections)} healthy detection records. This is a historical count, not a predictive health score.
-        </p>
+          <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
+            <div className="flex-between" style={{ gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
+              <h3 style={{ margin: 0, fontSize: "var(--fs-md)", fontWeight: 600 }}>Recent Activity</h3>
+              <span className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{data.period.start_date} – {data.period.end_date}</span>
+            </div>
+            {data.recent_activity.length === 0 ? (
+              <p className="text-muted" style={{ margin: 0, fontSize: "var(--fs-sm)" }}>No activity was recorded for this period.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                {data.recent_activity.slice(0, 5).map((item) => (
+                  <div key={item.id} style={{ display: "flex", justifyContent: "space-between", gap: "var(--space-3)", padding: "var(--space-2) 0", borderBottom: "1px solid var(--color-border)" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600 }}>{item.action}</div>
+                      <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{item.actor || "System"}{item.block_id ? ` · Block ${item.block_id}` : ""}</div>
+                      {item.details && <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{item.details}</div>}
+                    </div>
+                    <time className="text-muted" style={{ fontSize: "var(--fs-xs)", whiteSpace: "nowrap" }}>{item.timestamp ? new Date(item.timestamp).toLocaleString() : "—"}</time>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <p className="text-muted" style={{ fontSize: "var(--fs-xs)", margin: "8px 0 0" }}>
+            Estate health summary: {number(data.estate_health_summary.diseased_detections)} diseased and {number(data.estate_health_summary.healthy_detections)} healthy detection records. This is a historical count, not a predictive health score.
+          </p>
+        </>
       )}
     </section>
   );
