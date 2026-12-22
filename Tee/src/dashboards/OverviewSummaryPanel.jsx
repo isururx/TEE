@@ -38,7 +38,7 @@ function ComparisonCard({ title, current, previous, change, suffix = "" }) {
   );
 }
 
-export default function OverviewSummaryPanel() {
+export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
   const [periodDays, setPeriodDays] = useState("7");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -111,6 +111,7 @@ export default function OverviewSummaryPanel() {
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
           </select>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate("analytics")}>Detailed Analytics</button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>Refresh</button>
         </div>
       </div>
@@ -144,6 +145,23 @@ export default function OverviewSummaryPanel() {
                 ))}
               </div>
             )}
+          </div>
+
+          <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
+            <h3 style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-md)", fontWeight: 600 }}>Task Completion Overview</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: "var(--space-3)" }}>
+              {[
+                ["Completed", data.task_completion.completed],
+                ["Pending", data.task_completion.pending],
+                ["In progress", data.task_completion.in_progress],
+                ["Other statuses", data.task_completion.other],
+              ].map(([label, value]) => (
+                <div key={label} style={{ padding: "var(--space-3)", background: "var(--color-bg)", borderRadius: "var(--radius-md)" }}>
+                  <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{label}</div>
+                  <div style={{ fontSize: "var(--fs-xl)", fontWeight: 700, color: "var(--color-text-primary)" }}>{number(value)}</div>
+                </div>
+              ))}
+            </div>
           </div>
 
           {comparison && (
