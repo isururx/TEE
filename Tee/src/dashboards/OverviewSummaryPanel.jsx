@@ -158,6 +158,32 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
                 ))}
               </div>
             )}
+            {data.inventory_alert_items?.length > 0 && (
+              <div style={{ marginTop: "var(--space-3)" }}>
+                <div className="text-muted" style={{ fontSize: "var(--fs-xs)", marginBottom: "var(--space-2)" }}>
+                  Stock items requiring attention · {number(data.inventory_out_of_stock_count)} out of stock · {number(data.inventory_low_stock_count)} low stock
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                  {data.inventory_alert_items.map((item) => (
+                    <div key={item.item_id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", padding: "var(--space-2) var(--space-3)", background: "var(--color-bg)", borderRadius: "var(--radius-md)" }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--color-text-primary)" }}>{item.name}</div>
+                        <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>Minimum: {number(item.minimum_threshold)} {item.unit}</div>
+                      </div>
+                      <div style={{ textAlign: "right", flexShrink: 0 }}>
+                        <div style={{ fontSize: "var(--fs-sm)", fontWeight: 700, color: item.severity === "critical" ? "var(--color-danger)" : "var(--color-warning, #B7791F)" }}>{number(item.quantity)} {item.unit}</div>
+                        <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>{item.severity === "critical" ? "Out of stock" : "Low stock"}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {data.inventory_alerts == null && (
+              <p className="text-muted" style={{ margin: "var(--space-2) 0 0", fontSize: "var(--fs-xs)" }}>
+                Inventory alert details are unavailable for this role or selected block because stock records are not linked to individual blocks.
+              </p>
+            )}
           </div>
 
           <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
