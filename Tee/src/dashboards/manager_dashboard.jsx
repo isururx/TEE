@@ -227,7 +227,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
       <Header
         title="Manager Dashboard"
         crumbs={[{ label: "Home", href: "#" }, { label: "Dashboard", href: "#" }]}
-        user={{ name: "Hasanth J", role: "Estate Manager", initials: "HJ" }}
+        user={{ name: "Estate Manager", role: "Estate Manager", initials: "EM" }}
       />
 
       {/* Main Layout Body */}
@@ -300,7 +300,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                 <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
                   <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                     <ShieldCheck size={14} color="var(--color-primary)" />
-                    <span>System Status: <strong>Optimal</strong></span>
+                    <span>Estate operations</span>
                   </div>
                   <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                     <Calendar size={14} color="#374151" />
