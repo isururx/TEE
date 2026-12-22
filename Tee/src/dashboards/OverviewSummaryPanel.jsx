@@ -183,7 +183,9 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "var(--space-3)" }}>
                 <ComparisonCard title="Disease detections" current={comparison.disease_detections.current} previous={comparison.disease_detections.previous} change={comparison.disease_detections.change_percent} />
                 <ComparisonCard title="Harvested quantity" current={comparison.harvested_kg.current} previous={comparison.harvested_kg.previous} change={comparison.harvested_kg.change_percent} suffix=" kg" />
-                <ComparisonCard title="Task completion rate" current={comparison.task_completion_rate.current} previous={comparison.task_completion_rate.previous} change={comparison.task_completion_rate.change_percentage_points} suffix=" pp" />
+                {comparison.task_completion_rate && (
+                  <ComparisonCard title="Task completion rate" current={comparison.task_completion_rate.current} previous={comparison.task_completion_rate.previous} change={comparison.task_completion_rate.change_percentage_points} suffix=" pp" />
+                )}
               </div>
             </div>
           )}
