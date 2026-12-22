@@ -40,6 +40,7 @@ function isOverviewResponse(value) {
   if (!value.task_completion || !["total", "completed", "pending", "in_progress", "other", "completion_rate"].every((key) => isFiniteNumber(value.task_completion[key]))) return false;
   if (!value.estate_health_summary || !["detection_events", "diseased_detections", "healthy_detections"].every((key) => isFiniteNumber(value.estate_health_summary[key]))) return false;
   if (!Array.isArray(value.recent_activity) || !Array.isArray(value.available_blocks)) return false;
+  if (value.supervised_workers !== undefined && (!Array.isArray(value.supervised_workers) || !value.supervised_workers.every((worker) => worker && isFiniteNumber(worker.worker_id) && typeof worker.name === "string" && typeof worker.status === "string"))) return false;
   if (!value.recent_activity.every((item) => item && typeof item.id === "string" && typeof item.action === "string")) return false;
   if (!value.available_blocks.every((item) => item && isFiniteNumber(item.id) && typeof item.label === "string")) return false;
   if (value.inventory_alerts !== null && value.inventory_alerts !== undefined && !isFiniteNumber(value.inventory_alerts)) return false;
@@ -193,6 +194,27 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
 
       {data && !loading && (
         <>
+          {(data.role_scope === "supervised_blocks" || data.role_scope === "selected_supervised_block") && (
+            <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
+              <h3 style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-md)", fontWeight: 600 }}>Workers in Your Supervised Blocks</h3>
+              {!data.supervised_workers?.length ? (
+                <p className="text-muted" style={{ margin: 0, fontSize: "var(--fs-sm)" }}>No worker records are currently assigned to your supervised blocks.</p>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                  {data.supervised_workers.map((worker) => (
+                    <div key={worker.worker_id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--space-3)", padding: "var(--space-2) var(--space-3)", background: "var(--color-bg)", borderRadius: "var(--radius-md)" }}>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--color-text-primary)" }}>{worker.name}</div>
+                        <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>Worker #{worker.worker_id} · Block {worker.block_id ?? "Unassigned"}</div>
+                      </div>
+                      <span className="text-muted" style={{ fontSize: "var(--fs-xs)", textTransform: "capitalize" }}>{worker.status}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
             <h3 style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-md)", fontWeight: 600 }}>Estate Alerts & Items to Review</h3>
             {alerts.length === 0 ? (
