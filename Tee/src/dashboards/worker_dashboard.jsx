@@ -308,15 +308,15 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
           </div>
 
           <p style={{ fontSize: "var(--fs-xs)", color: "#374151", margin: "0 0 10px 0" }}>
-            Ayubowan, <strong>{workerInfo.name}</strong> ({workerInfo.workerId}) • {workerInfo.assignedBlock}
+            Ayubowan, <strong>{workerInfo.name || "Worker"}</strong> ({workerInfo.workerId || "ID unavailable"}) • {workerInfo.assignedBlock || "Block not assigned"}
           </p>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "var(--color-primary)", fontWeight: 600 }}>
-              <ShieldCheck size={12} color="var(--color-primary)" /> {workerInfo.status} (In at {workerInfo.clockInTime})
+              <ShieldCheck size={12} color="var(--color-primary)" /> {workerInfo.status || "Attendance unavailable"}{workerInfo.clockInTime ? ` (In at ${workerInfo.clockInTime})` : ""}
             </span>
             <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "#111827" }}>
-              <Clock size={12} /> Shift: {workerInfo.shiftTime}
+              <Clock size={12} /> Shift: {workerInfo.shiftTime || "Not available"}
             </span>
           </div>
         </div>
@@ -863,7 +863,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
                     </span>
                   </div>
                   <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>
-                    {workerInfo.designation || "Field Worker / Senior Tea Harvester"}
+                    {workerInfo.designation || "Field Worker"}
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                     <span
@@ -913,7 +913,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
               </div>
               <div style={{ background: "var(--color-bg)", padding: "10px 8px", borderRadius: 12, textAlign: "center" }}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: "#2563EB" }}>
-                  {workerInfo.tenure || "3 Yrs"}
+                  {workerInfo.tenure || "Not recorded"}
                 </div>
                 <div style={{ fontSize: 10, color: "var(--color-text-secondary)" }}>Experience</div>
               </div>
