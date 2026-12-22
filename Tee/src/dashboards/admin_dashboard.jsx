@@ -84,7 +84,7 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
 
         <main style={{ flex: 1, minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
           <div style={{ maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
-            <OverviewSummaryPanel />
+            <OverviewSummaryPanel onNavigate={onNavigate} />
             
             {/* Top Banner / Title Header */}
             <div
