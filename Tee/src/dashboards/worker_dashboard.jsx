@@ -184,10 +184,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
   const handleFileScan = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    showToast("Analyzing leaf image with AI model...");
-    setTimeout(() => {
-      showToast("Scan complete! Blister Blight detected (Mild severity). Supervisor alerted.");
-    }, 1200);
+    showToast("Image selected. Open Disease Detection to submit it for analysis.");
     e.target.value = "";
   };
 
