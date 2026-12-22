@@ -19,8 +19,9 @@ import {
   Home,
   ArrowLeft
 } from "lucide-react";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
-const API_BASE = "http://localhost:8000/api";
+const API_BASE = `${API_BASE_URL}/api`;
 
 export default function WorkerMyTasks({ onNavigate = () => { }, onBack = null, workerId = null }) {
   const [worker, setWorker] = useState({ id: workerId ?? null, name: "Field Worker", assigned_block: null });
@@ -79,7 +80,7 @@ export default function WorkerMyTasks({ onNavigate = () => { }, onBack = null, w
     setIsLoading(true);
     setError("");
     try {
-      const res = await fetch(`${API_BASE}/workers/${id}/tasks`);
+      const res = await authFetch(`${API_BASE}/workers/${id}/tasks`);
       if (!res.ok) {
         if (res.status === 404) throw new Error("Worker not found or has no assigned tasks.");
         throw new Error("Could not load assigned tasks.");
@@ -110,7 +111,7 @@ export default function WorkerMyTasks({ onNavigate = () => { }, onBack = null, w
   // Status transition handler: Start Task
   const handleStartTask = async (taskId) => {
     try {
-      const res = await fetch(`${API_BASE}/workers/${worker.id}/tasks/${taskId}`, {
+      const res = await authFetch(`${API_BASE}/workers/${worker.id}/tasks/${taskId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "IN PROGRESS" })
@@ -129,7 +130,7 @@ export default function WorkerMyTasks({ onNavigate = () => { }, onBack = null, w
     if (!completingTask) return;
     setIsSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/workers/${worker.id}/tasks/${completingTask.id}`, {
+      const res = await authFetch(`${API_BASE}/workers/${worker.id}/tasks/${completingTask.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

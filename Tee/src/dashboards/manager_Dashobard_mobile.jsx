@@ -172,24 +172,25 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
           style={{
             marginBottom: "var(--space-4)",
             padding: "var(--space-4)",
-            background: "linear-gradient(135deg, #FFFFFF 0%, var(--color-hover-green) 100%)",
+            background: "linear-gradient(135deg, #EDF7ED 0%, #D8EED9 100%)",
+            border: "1px solid #BFE0C1",
           }}
         >
           <div className="flex-between" style={{ marginBottom: 6 }}>
-            <h1 style={{ fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", margin: 0 }}>
+            <h1 style={{ fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", color: "#111827", margin: 0 }}>
               Manager Dashboard
             </h1>
             <span className="badge-info" style={{ fontSize: "10px" }}>Mobile Edition</span>
           </div>
-          <p className="text-muted" style={{ fontSize: "var(--fs-xs)", margin: "0 0 10px 0" }}>
+          <p style={{ fontSize: "var(--fs-xs)", color: "#374151", margin: "0 0 10px 0" }}>
             Estate Monitoring & Quick Controls
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <span className="status-chip" style={{ fontSize: "10px", background: "#FFF" }}>
+            <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "#111827" }}>
               <ShieldCheck size={12} color="var(--color-primary)" /> System Optimal
             </span>
-            <span className="status-chip" style={{ fontSize: "10px", background: "#FFF" }}>
-              <Calendar size={12} /> Today
+            <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "#111827" }}>
+              <Calendar size={12} color="#374151" /> Today
             </span>
           </div>
         </div>
@@ -294,7 +295,9 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
                   minHeight: "42px",
                   borderRadius: "var(--radius-full)",
                   fontSize: "var(--fs-xs)",
-                  background: "#F3F4F6",
+                  background: "#EBF6EC",
+                  border: "1px solid #C8E6C9",
+                  color: "#111827",
                 }}
               >
                 <UserPlus size={16} color="var(--color-primary)" />
@@ -311,7 +314,9 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
                   minHeight: "42px",
                   borderRadius: "var(--radius-full)",
                   fontSize: "var(--fs-xs)",
-                  background: "#F3F4F6",
+                  background: "#EBF6EC",
+                  border: "1px solid #C8E6C9",
+                  color: "#111827",
                 }}
               >
                 <Clock size={16} color="var(--color-primary)" />
@@ -328,7 +333,9 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
                   minHeight: "42px",
                   borderRadius: "var(--radius-full)",
                   fontSize: "var(--fs-xs)",
-                  background: "#F3F4F6",
+                  background: "#EBF6EC",
+                  border: "1px solid #C8E6C9",
+                  color: "#111827",
                 }}
               >
                 <RotateCcw size={16} color="var(--color-danger)" />
@@ -386,7 +393,9 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
                 minHeight: "42px",
                 borderRadius: "var(--radius-full)",
                 fontSize: "var(--fs-xs)",
-                background: "#F3F4F6",
+                background: "#EBF6EC",
+                border: "1px solid #C8E6C9",
+                color: "#111827",
               }}
             >
               <Plus size={16} color="var(--color-primary)" />
@@ -414,7 +423,9 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
                   minHeight: "42px",
                   borderRadius: "var(--radius-full)",
                   fontSize: "var(--fs-xs)",
-                  background: "#F3F4F6",
+                  background: "#EBF6EC",
+                  border: "1px solid #C8E6C9",
+                  color: "#111827",
                 }}
               >
                 <Send size={16} color="var(--color-primary)" />
@@ -431,7 +442,9 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
                   minHeight: "42px",
                   borderRadius: "var(--radius-full)",
                   fontSize: "var(--fs-xs)",
-                  background: "#F3F4F6",
+                  background: "#EBF6EC",
+                  border: "1px solid #C8E6C9",
+                  color: "#111827",
                 }}
               >
                 <Send size={16} color="var(--color-primary)" />
@@ -502,17 +515,17 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
                   key={item.id}
                   style={{
                     padding: "8px 10px",
-                    border: "1px solid var(--color-border)",
+                    border: "1px solid #C8E6C9",
                     borderRadius: "var(--radius-md)",
-                    background: "#FFFDF9",
+                    background: "#EDF7ED",
                   }}
                 >
                   <div className="flex-between" style={{ marginBottom: 4 }}>
-                    <strong style={{ fontSize: "11px" }}>{item.item}</strong>
+                    <strong style={{ fontSize: "11px", color: "#111827" }}>{item.item}</strong>
                     <span className={item.statusClass} style={{ fontSize: "9px" }}>{item.level}</span>
                   </div>
                   <div className="flex-between" style={{ fontSize: "10px" }}>
-                    <span className="text-muted">Stock: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong></span>
+                    <span style={{ color: "#4B5563" }}>Stock: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong></span>
                     <button
                       type="button"
                       className="btn-outline"

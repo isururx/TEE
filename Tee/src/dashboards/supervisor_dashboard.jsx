@@ -175,8 +175,8 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
               className="card"
               style={{
                 marginBottom: "var(--space-6)",
-                background: "linear-gradient(135deg, #FFFFFF 0%, var(--color-hover-green) 100%)",
-                border: "1px solid var(--color-border)",
+                background: "linear-gradient(135deg, #EDF7ED 0%, #D8EED9 100%)",
+                border: "1px solid #BFE0C1",
                 padding: "var(--space-5) var(--space-6)",
                 display: "flex",
                 justifyContent: "space-between",
@@ -190,7 +190,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                   style={{
                     fontSize: "var(--fs-2xl)",
                     fontWeight: "var(--fw-bold)",
-                    color: "var(--color-text-primary)",
+                    color: "#111827",
                     letterSpacing: "-0.02em",
                     margin: 0,
                   }}
@@ -200,7 +200,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                 <p
                   style={{
                     fontSize: "var(--fs-sm)",
-                    color: "var(--color-text-secondary)",
+                    color: "#374151",
                     margin: "4px 0 0 0",
                   }}
                 >
@@ -208,12 +208,12 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                 </p>
               </div>
               <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
-                <div className="status-chip" style={{ background: "#FFFFFF", padding: "6px 12px" }}>
+                <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                   <ShieldCheck size={14} color="var(--color-primary)" />
                   <span>System Status: <strong>Optimal</strong></span>
                 </div>
-                <div className="status-chip" style={{ background: "#FFFFFF", padding: "6px 12px" }}>
-                  <Calendar size={14} color="var(--color-text-secondary)" />
+                <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
+                  <Calendar size={14} color="#374151" />
                   <span>{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
                 </div>
               </div>
@@ -367,12 +367,12 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                         padding: "var(--space-3) var(--space-4)",
                         borderRadius: "var(--radius-full)",
                         fontWeight: "var(--fw-medium)",
-                        background: "#F3F4F6",
-                        border: "1px solid var(--color-border)",
-                        color: "var(--color-text-primary)",
+                        background: "#EBF6EC",
+                        border: "1px solid #C8E6C9",
+                        color: "#111827",
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                     >
                       <UserPlus size={16} color="var(--color-primary)" />
                       <span>New Worker registration</span>
@@ -388,12 +388,12 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                         padding: "var(--space-3) var(--space-4)",
                         borderRadius: "var(--radius-full)",
                         fontWeight: "var(--fw-medium)",
-                        background: "#F3F4F6",
-                        border: "1px solid var(--color-border)",
-                        color: "var(--color-text-primary)",
+                        background: "#EBF6EC",
+                        border: "1px solid #C8E6C9",
+                        color: "#111827",
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                     >
                       <Clock size={16} color="var(--color-primary)" />
                       <span>Attendance Tracking</span>
@@ -466,12 +466,12 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                         padding: "var(--space-3) var(--space-4)",
                         borderRadius: "var(--radius-full)",
                         fontWeight: "var(--fw-medium)",
-                        background: "#F3F4F6",
-                        border: "1px solid var(--color-border)",
-                        color: "var(--color-text-primary)",
+                        background: "#EBF6EC",
+                        border: "1px solid #C8E6C9",
+                        color: "#111827",
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                     >
                       <Plus size={16} color="var(--color-primary)" />
                       <span>Add / Remove Suppliers</span>
@@ -508,12 +508,12 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                         padding: "var(--space-3) var(--space-4)",
                         borderRadius: "var(--radius-full)",
                         fontWeight: "var(--fw-medium)",
-                        background: "#F3F4F6",
-                        border: "1px solid var(--color-border)",
-                        color: "var(--color-text-primary)",
+                        background: "#EBF6EC",
+                        border: "1px solid #C8E6C9",
+                        color: "#111827",
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--color-hover-green)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "#F3F4F6")}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "#D6ECD8")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "#EBF6EC")}
                     >
                       <Send size={16} color="var(--color-primary)" />
                       <span>Assign Tasks To workers</span>
@@ -606,13 +606,13 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                         key={item.id}
                         style={{
                           padding: "var(--space-3)",
-                          border: "1px solid var(--color-border)",
+                          border: "1px solid #C8E6C9",
                           borderRadius: "var(--radius-md)",
-                          background: "#FFFDF9",
+                          background: "#EDF7ED",
                         }}
                       >
                         <div className="flex-between" style={{ marginBottom: 4 }}>
-                          <span style={{ fontWeight: "var(--fw-semibold)", fontSize: "var(--fs-xs)", color: "var(--color-text-primary)" }}>
+                          <span style={{ fontWeight: "var(--fw-semibold)", fontSize: "var(--fs-xs)", color: "#111827" }}>
                             {item.item}
                           </span>
                           <span className={item.statusClass} style={{ fontSize: "10px" }}>
@@ -620,7 +620,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                           </span>
                         </div>
                         <div className="flex-between" style={{ fontSize: "11px" }}>
-                          <span className="text-muted">Current: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong> (Min: {item.threshold})</span>
+                          <span style={{ color: "#4B5563" }}>Current: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong> (Min: {item.threshold})</span>
                           <button
                             type="button"
                             className="btn-outline"

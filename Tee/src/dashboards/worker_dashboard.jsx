@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
   Camera,
   Leaf,
@@ -122,7 +123,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
           assignedBlock: parsed.assigned_block ? `Block ${parsed.assigned_block}` : prev.assignedBlock,
         }));
 
-        fetch(`http://localhost:8000/api/workers/${wId}`)
+        authFetch(`${API_BASE_URL}/api/workers/${wId}`)
           .then((r) => (r.ok ? r.json() : null))
           .then((data) => {
             if (data) {
@@ -151,7 +152,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
     async function fetchWorkerTasks() {
       try {
         const workerId = workerInfo.id;
-        const res = await fetch(`http://localhost:8000/api/workers/${workerId}/tasks`);
+        const res = await authFetch(`${API_BASE_URL}/api/workers/${workerId}/tasks`);
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -298,13 +299,14 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
           style={{
             marginBottom: "var(--space-4)",
             padding: "var(--space-4)",
-            background: "linear-gradient(135deg, #FFFFFF 0%, var(--color-hover-green) 100%)",
+            background: "linear-gradient(135deg, #EDF7ED 0%, #D8EED9 100%)",
+            border: "1px solid #BFE0C1",
           }}
         >
           <div className="flex-between" style={{ marginBottom: 6 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <Leaf size={18} color="var(--color-primary)" />
-              <h1 style={{ fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", margin: 0 }}>
+              <h1 style={{ fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", color: "#111827", margin: 0 }}>
                 Worker Dashboard
               </h1>
             </div>
@@ -330,7 +332,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
             </button>
           </div>
 
-          <p className="text-muted" style={{ fontSize: "var(--fs-xs)", margin: "0 0 10px 0" }}>
+          <p style={{ fontSize: "var(--fs-xs)", color: "#374151", margin: "0 0 10px 0" }}>
             Ayubowan, <strong>{workerInfo.name}</strong> ({workerInfo.workerId}) • {workerInfo.assignedBlock}
           </p>
 
@@ -338,7 +340,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
             <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "var(--color-primary)", fontWeight: 600 }}>
               <ShieldCheck size={12} color="var(--color-primary)" /> {workerInfo.status} (In at {workerInfo.clockInTime})
             </span>
-            <span className="status-chip" style={{ fontSize: "10px", background: "#FFF" }}>
+            <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "#111827" }}>
               <Clock size={12} /> Shift: {workerInfo.shiftTime}
             </span>
           </div>

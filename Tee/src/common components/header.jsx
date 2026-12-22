@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Bell, Search, ChevronDown, User, Settings, LogOut, Moon, Sun } from "lucide-react";
+import { API_BASE_URL, getAuthHeaders, clearStoredAuthSession } from "../services/authFetch.js";
 
 const THEME_KEY = "tee-theme";
 const AUTH_LOCAL_KEYS = [
@@ -13,6 +14,7 @@ const AUTH_LOCAL_KEYS = [
   "verification_email",
   "auth_masked_email",
   "auth_masked_phone",
+  "login_challenge_id",
   "selected_user_id",
 ];
 
@@ -60,13 +62,7 @@ function getStoredUser() {
 }
 
 export function clearAuthSession() {
-  if (typeof window === "undefined") return;
-  AUTH_LOCAL_KEYS.forEach((key) => {
-    localStorage.removeItem(key);
-    sessionStorage.removeItem(key);
-  });
-  sessionStorage.removeItem("tee-worker");
-  sessionStorage.removeItem("tee-user");
+  clearStoredAuthSession();
 }
 
 function applyTheme(theme) {
@@ -139,9 +135,18 @@ export default function Header({
           }
         : storedUser;
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setMenuOpen(false);
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/logout`, {
+        method: "POST",
+        headers: getAuthHeaders(),
+      });
+    } catch {
+      // Proceed with local session cleanup even if network call fails
+    }
     clearAuthSession();
+    window.dispatchEvent(new CustomEvent("tee-auth-changed", { detail: { user: null } }));
     if (typeof onLogout === "function") {
       onLogout();
     } else {
@@ -185,15 +190,6 @@ export default function Header({
             onChange={(e) => onSearch(e.target.value)}
           />
         </div>
-
-        <button
-          className="btn-icon"
-          aria-label="Toggle theme"
-          onClick={toggleTheme}
-          style={{ marginRight: "var(--space-2)" }}
-        >
-          {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
 
         <div style={{ position: "relative" }}>
           <button
@@ -277,7 +273,13 @@ export default function Header({
               >
                 <User size={15} /> Profile
               </div>
-              <div className="dropdown-item">
+              <div
+                className="dropdown-item"
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.dispatchEvent(new CustomEvent("tee-navigate", { detail: "settings" }));
+                }}
+              >
                 <Settings size={15} /> Settings
               </div>
               <div className="dropdown-item" onClick={handleLogout}>
