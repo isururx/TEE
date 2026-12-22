@@ -235,7 +235,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
         <RoleSidebar activeItem="dashboard" role="manager" onNavigate={onNavigate} />
         <main style={{ flex: 1, width: "100%", minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
             <div style={{ width: "100%", maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
-            <OverviewSummaryPanel />
+            <OverviewSummaryPanel onNavigate={onNavigate} />
               
               {/* Toast Notification Feedback */}
               {toastMessage && (
