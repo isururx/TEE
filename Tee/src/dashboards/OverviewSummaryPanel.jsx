@@ -290,7 +290,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
           </div>
 
           <p className="text-muted" style={{ fontSize: "var(--fs-xs)", margin: "8px 0 0" }}>
-            Estate health summary: {number(data.estate_health_summary.diseased_detections)} diseased and {number(data.estate_health_summary.healthy_detections)} healthy detection records. This is a historical count, not a predictive health score.
+            Recorded detection summary: {number(data.estate_health_summary.diseased_detections)} disease and {number(data.estate_health_summary.healthy_detections)} healthy detection records during the selected period. This is a historical count, not a live or predictive estate health score.
           </p>
         </>
       )}
