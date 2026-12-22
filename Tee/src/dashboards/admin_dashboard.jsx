@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
+import OverviewSummaryPanel from "./OverviewSummaryPanel.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
@@ -83,6 +84,7 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
 
         <main style={{ flex: 1, minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
           <div style={{ maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
+            <OverviewSummaryPanel />
             
             {/* Top Banner / Title Header */}
             <div
