@@ -17,6 +17,26 @@ function getDateRange(days) {
 
 const number = (value) => new Intl.NumberFormat().format(Number(value) || 0);
 
+function isFiniteNumber(value) {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function isOverviewResponse(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (!value.period || typeof value.period.start_date !== "string" || typeof value.period.end_date !== "string") return false;
+  if (typeof value.role_scope !== "string") return false;
+  const numericFields = ["total_active_workers", "disease_detections_this_period", "total_blocks", "total_harvest_kg"];
+  if (!numericFields.every((key) => isFiniteNumber(value[key]))) return false;
+  if (!value.task_completion || !["total", "completed", "pending", "in_progress", "other", "completion_rate"].every((key) => isFiniteNumber(value.task_completion[key]))) return false;
+  if (!value.estate_health_summary || !["detection_events", "diseased_detections", "healthy_detections"].every((key) => isFiniteNumber(value.estate_health_summary[key]))) return false;
+  if (!Array.isArray(value.recent_activity) || !Array.isArray(value.available_blocks)) return false;
+  if (!value.recent_activity.every((item) => item && typeof item.id === "string" && typeof item.action === "string")) return false;
+  if (!value.available_blocks.every((item) => item && isFiniteNumber(item.id) && typeof item.label === "string")) return false;
+  if (value.inventory_alerts !== null && value.inventory_alerts !== undefined && !isFiniteNumber(value.inventory_alerts)) return false;
+  if (value.inventory_alert_items !== null && value.inventory_alert_items !== undefined && !Array.isArray(value.inventory_alert_items)) return false;
+  return true;
+}
+
 function MetricCard({ label, value, detail }) {
   return (
     <article className="card" style={{ padding: "var(--space-4)", minWidth: 0 }}>
@@ -64,6 +84,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
       const response = await authFetch(`${API_BASE_URL}/api/analytics/overview?${query.toString()}`, { signal });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.detail || "Unable to load the estate overview.");
+      if (!isOverviewResponse(result)) throw new Error("The overview API returned data in an unexpected format. Please try again later.");
       setData(result);
     } catch (requestError) {
       if (requestError.name !== "AbortError") {
@@ -107,7 +128,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
   ];
 
   return (
-    <section aria-label="Estate overview" style={{ marginBottom: "var(--space-6)" }}>
+    <section aria-label="Estate overview" aria-busy={loading} style={{ marginBottom: "var(--space-6)" }}>
       <div className="flex-between" style={{ flexWrap: "wrap", gap: "var(--space-3)", marginBottom: "var(--space-3)" }}>
         <div>
           <h2 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: 700, color: "var(--color-text-primary)" }}>Estate Overview</h2>
