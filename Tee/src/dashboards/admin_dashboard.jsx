@@ -25,7 +25,6 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
     estate_managers: "—",
     supervisors: "—",
     total_blocks: "—",
-    system_health: "99.9%",
   });
   const [recentLogs, setRecentLogs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,7 +47,6 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
             estate_managers: data.estate_managers ?? 0,
             supervisors: data.supervisors ?? 0,
             total_blocks: data.total_blocks ?? 0,
-            system_health: data.system_health ?? "99.9%",
           });
           setRecentLogs(Array.isArray(data.recent_logs) ? data.recent_logs : []);
         }
@@ -68,7 +66,6 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
     { label: "Active Users", value: String(metricsData.active_users), icon: Users, color: "var(--color-primary)", change: "Live DB count" },
     { label: "Estate Managers", value: String(metricsData.estate_managers), icon: ShieldCheck, color: "#2563EB", change: "Active" },
     { label: "Supervisors", value: String(metricsData.supervisors), icon: Map, color: "#D97706", change: `${metricsData.total_blocks} blocks` },
-    { label: "System Health", value: String(metricsData.system_health), icon: Activity, color: "#059669", change: "Optimal" },
   ];
 
   return (
