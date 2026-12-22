@@ -6,16 +6,15 @@ function getDateRange(days) {
   const start = new Date(end);
   start.setDate(start.getDate() - (days - 1));
   const format = (value) => {
-    const year = value.getFullYear();
-    const month = String(value.getMonth() + 1).padStart(2, "0");
-    const day = String(value.getDate()).padStart(2, "0");
+    const year = value.getUTCFullYear();
+    const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(value.getUTCDate()).padStart(2, "0");
     return `${year}-${month}-${day}`;
   };
   return { start_date: format(start), end_date: format(end) };
 }
 
 const number = (value) => new Intl.NumberFormat().format(Number(value) || 0);
-const percentage = (value) => value == null ? "No previous-period baseline" : `${value > 0 ? "+" : ""}${value}%`;
 
 function MetricCard({ label, value, detail }) {
   return (
@@ -40,6 +39,7 @@ function ComparisonCard({ title, current, previous, change, suffix = "" }) {
 
 export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
   const [periodDays, setPeriodDays] = useState("7");
+  const [selectedBlockId, setSelectedBlockId] = useState("");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -51,6 +51,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     try {
       const range = getDateRange(Number(periodDays));
       const query = new URLSearchParams(range);
+      if (selectedBlockId) query.set("block_id", selectedBlockId);
       const response = await authFetch(`${API_BASE_URL}/api/analytics/overview?${query.toString()}`, { signal });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.detail || "Unable to load the estate overview.");
@@ -63,7 +64,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [periodDays]);
+  }, [periodDays, selectedBlockId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -106,6 +107,17 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+          {data?.available_blocks?.length > 0 && (
+            <>
+              <label htmlFor="overview-block" className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>Block</label>
+              <select id="overview-block" value={selectedBlockId} onChange={(event) => setSelectedBlockId(event.target.value)} style={{ minHeight: 36, border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "4px 10px", background: "var(--color-surface)", color: "var(--color-text-primary)" }}>
+                <option value="">All authorised blocks</option>
+                {data.available_blocks.map((block) => (
+                  <option key={block.id} value={String(block.id)}>{block.label}</option>
+                ))}
+              </select>
+            </>
+          )}
           <label htmlFor="overview-period" className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>Period</label>
           <select id="overview-period" value={periodDays} onChange={(event) => setPeriodDays(event.target.value)} style={{ minHeight: 36, border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "4px 10px", background: "var(--color-surface)", color: "var(--color-text-primary)" }}>
             <option value="7">Last 7 days</option>
