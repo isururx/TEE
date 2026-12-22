@@ -1,18 +1,28 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
+function formatUtcDate(value) {
+  const year = value.getUTCFullYear();
+  const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(value.getUTCDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function getDateRange(days) {
+  const end = new Date();
+  const utcEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()));
+  const start = new Date(utcEnd);
+  start.setUTCDate(start.getUTCDate() - (days - 1));
+  return { start_date: formatUtcDate(start), end_date: formatUtcDate(utcEnd) };
+}
+
+function getCurrentWeekRange() {
   const now = new Date();
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - (days - 1));
-  const format = (value) => {
-    const year = value.getUTCFullYear();
-    const month = String(value.getUTCMonth() + 1).padStart(2, "0");
-    const day = String(value.getUTCDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-  return { start_date: format(start), end_date: format(end) };
+  const daysSinceMonday = (start.getUTCDay() + 6) % 7;
+  start.setUTCDate(start.getUTCDate() - daysSinceMonday);
+  return { start_date: formatUtcDate(start), end_date: formatUtcDate(end) };
 }
 
 const number = (value) => new Intl.NumberFormat().format(Number(value) || 0);
@@ -59,11 +69,11 @@ function ComparisonCard({ title, current, previous, change, suffix = "" }) {
 }
 
 export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
-  const [periodDays, setPeriodDays] = useState("7");
-  const [customStartDate, setCustomStartDate] = useState(() => getDateRange(7).start_date);
-  const [customEndDate, setCustomEndDate] = useState(() => getDateRange(7).end_date);
+  const [periodDays, setPeriodDays] = useState("week");
+  const [customStartDate, setCustomStartDate] = useState(() => getCurrentWeekRange().start_date);
+  const [customEndDate, setCustomEndDate] = useState(() => getCurrentWeekRange().end_date);
   const [selectedBlockId, setSelectedBlockId] = useState("");
-  const dateRange = useMemo(() => periodDays === "custom" ? { start_date: customStartDate, end_date: customEndDate } : getDateRange(Number(periodDays)), [periodDays, customStartDate, customEndDate]);
+  const dateRange = useMemo(() => periodDays === "custom" ? { start_date: customStartDate, end_date: customEndDate } : periodDays === "week" ? getCurrentWeekRange() : getDateRange(Number(periodDays)), [periodDays, customStartDate, customEndDate]);
   const periodLength = useMemo(() => {
     const start = new Date(dateRange.start_date + "T00:00:00Z");
     const end = new Date(dateRange.end_date + "T00:00:00Z");
@@ -120,7 +130,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
   const comparison = data?.period_comparison;
   const cards = [
     { label: "Active workers", value: number(data?.total_active_workers), detail: "Active workers assigned within your authorised scope" },
-    { label: "Disease detections", value: number(data?.disease_detections_this_period), detail: `Recorded events · ${periodLength} day(s)` },
+    { label: "Disease detections", value: number(data?.disease_detections_this_period), detail: periodDays === "week" ? "Recorded events · current calendar week" : `Recorded events · ${periodLength} day(s)` },
     { label: "Inventory alerts", value: data?.inventory_alerts == null ? "N/A" : number(data.inventory_alerts), detail: data?.inventory_alerts == null ? "Not available for this data scope" : "Items at or below minimum stock" },
     { label: "Plantation blocks", value: number(data?.total_blocks), detail: "Blocks in your authorised scope" },
     { label: "Harvested quantity", value: `${number(data?.total_harvest_kg)} kg`, detail: `Recorded harvest · ${periodLength} day(s)` },
@@ -150,6 +160,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
           )}
           <label htmlFor="overview-period" className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>Period</label>
           <select id="overview-period" value={periodDays} onChange={(event) => setPeriodDays(event.target.value)} style={{ minHeight: 36, border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "4px 10px", background: "var(--color-surface)", color: "var(--color-text-primary)" }}>
+            <option value="week">This week</option>
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
             <option value="custom">Custom range</option>
