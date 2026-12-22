@@ -40,7 +40,15 @@ function ComparisonCard({ title, current, previous, change, suffix = "" }) {
 
 export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
   const [periodDays, setPeriodDays] = useState("7");
+  const [customStartDate, setCustomStartDate] = useState(() => getDateRange(7).start_date);
+  const [customEndDate, setCustomEndDate] = useState(() => getDateRange(7).end_date);
   const [selectedBlockId, setSelectedBlockId] = useState("");
+  const dateRange = useMemo(() => periodDays === "custom" ? { start_date: customStartDate, end_date: customEndDate } : getDateRange(Number(periodDays)), [periodDays, customStartDate, customEndDate]);
+  const periodLength = useMemo(() => {
+    const start = new Date(dateRange.start_date + "T00:00:00Z");
+    const end = new Date(dateRange.end_date + "T00:00:00Z");
+    return Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start ? 0 : Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
+  }, [dateRange]);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -50,8 +58,8 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     setLoading(true);
     setError("");
     try {
-      const range = getDateRange(Number(periodDays));
-      const query = new URLSearchParams(range);
+      if (!dateRange.start_date || !dateRange.end_date || dateRange.start_date > dateRange.end_date) throw new Error("Please select a valid date range. The start date must be on or before the end date.");
+      const query = new URLSearchParams(dateRange);
       if (selectedBlockId) query.set("block_id", selectedBlockId);
       const response = await authFetch(`${API_BASE_URL}/api/analytics/overview?${query.toString()}`, { signal });
       const result = await response.json().catch(() => ({}));
@@ -65,7 +73,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [periodDays, selectedBlockId]);
+  }, [dateRange, selectedBlockId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,10 +99,10 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
   const comparison = data?.period_comparison;
   const cards = [
     { label: "Active workers", value: number(data?.total_active_workers), detail: "Active workers assigned within your authorised scope" },
-    { label: "Disease detections", value: number(data?.disease_detections_this_period), detail: `Recorded events · last ${periodDays} days` },
+    { label: "Disease detections", value: number(data?.disease_detections_this_period), detail: `Recorded events · ${periodLength} day(s)` },
     { label: "Inventory alerts", value: data?.inventory_alerts == null ? "N/A" : number(data.inventory_alerts), detail: data?.inventory_alerts == null ? "Not available for this data scope" : "Items at or below minimum stock" },
     { label: "Plantation blocks", value: number(data?.total_blocks), detail: "Blocks in your authorised scope" },
-    { label: "Harvested quantity", value: `${number(data?.total_harvest_kg)} kg`, detail: `Recorded harvest · last ${periodDays} days` },
+    { label: "Harvested quantity", value: `${number(data?.total_harvest_kg)} kg`, detail: `Recorded harvest · ${periodLength} day(s)` },
     { label: "Task completion", value: `${Number(data?.task_completion?.completion_rate || 0).toFixed(1)}%`, detail: `${number(data?.task_completion?.completed)} of ${number(data?.task_completion?.total)} recorded tasks completed` },
   ];
 
@@ -123,7 +131,16 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
           <select id="overview-period" value={periodDays} onChange={(event) => setPeriodDays(event.target.value)} style={{ minHeight: 36, border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "4px 10px", background: "var(--color-surface)", color: "var(--color-text-primary)" }}>
             <option value="7">Last 7 days</option>
             <option value="30">Last 30 days</option>
+            <option value="custom">Custom range</option>
           </select>
+          {periodDays === "custom" && (
+            <>
+              <label htmlFor="overview-start-date" className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>From</label>
+              <input id="overview-start-date" type="date" value={customStartDate} max={customEndDate || undefined} onChange={(event) => setCustomStartDate(event.target.value)} style={{ minHeight: 36, border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "4px 8px", background: "var(--color-surface)", color: "var(--color-text-primary)" }} />
+              <label htmlFor="overview-end-date" className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>To</label>
+              <input id="overview-end-date" type="date" value={customEndDate} min={customStartDate || undefined} onChange={(event) => setCustomEndDate(event.target.value)} style={{ minHeight: 36, border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", padding: "4px 8px", background: "var(--color-surface)", color: "var(--color-text-primary)" }} />
+            </>
+          )}
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate("analytics")}>Detailed Analytics</button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => setReloadKey((value) => value + 1)} disabled={loading}>Refresh</button>
         </div>
@@ -206,7 +223,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
           {comparison && (
             <div className="card" style={{ padding: "var(--space-4)", marginTop: "var(--space-3)" }}>
               <h3 style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-md)", fontWeight: 600 }}>Period Comparison</h3>
-              <p className="text-muted" style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-xs)" }}>Current {periodDays}-day period compared with the immediately preceding {periodDays}-day period.</p>
+              <p className="text-muted" style={{ margin: "0 0 var(--space-3)", fontSize: "var(--fs-xs)" }}>Current {periodLength}-day period compared with the immediately preceding {periodLength}-day period.</p>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "var(--space-3)" }}>
                 <ComparisonCard title="Disease detections" current={comparison.disease_detections.current} previous={comparison.disease_detections.previous} change={comparison.disease_detections.change_percent} />
                 <ComparisonCard title="Harvested quantity" current={comparison.harvested_kg.current} previous={comparison.harvested_kg.previous} change={comparison.harvested_kg.change_percent} suffix=" kg" />
