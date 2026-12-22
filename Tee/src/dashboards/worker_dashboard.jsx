@@ -42,54 +42,29 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const fileInputRef = useRef(null);
 
-  // Worker Profile & Shift State
+  // Start empty; populate only from the authenticated worker session and API.
   const [workerInfo, setWorkerInfo] = useState({
-    name: "Sunil Shantha",
-    workerId: "W-104",
+    name: "",
+    workerId: "",
     id: null,
-    nic: "198912345678",
-    dob: "1989-05-14",
-    phone: "+94 71 234 5678",
-    email: "sunil.estate@teafarm.lk",
-    address: "Block A Quarters #14, East Ridge Estate",
-    assignedBlock: "Block A-04 (East Ridge)",
-    supervisor: "Kamal Perera",
-    supervisorPhone: "+94 77 123 4567",
-    shiftTime: "07:00 AM - 03:30 PM",
-    clockInTime: "07:15 AM",
-    status: "On Duty",
-    joinedDate: "15 Jan 2021",
-    tenure: "3 Years",
-    designation: "Field Worker / Senior Tea Harvester",
+    nic: "",
+    dob: "",
+    phone: "",
+    email: "",
+    address: "",
+    assignedBlock: "",
+    supervisor: "",
+    supervisorPhone: "",
+    shiftTime: "",
+    clockInTime: "",
+    status: "",
+    joinedDate: "",
+    tenure: "",
+    designation: "Field Worker",
   });
 
-  // Worker Tasks Checklist State
-  const [tasks, setTasks] = useState([
-    {
-      id: 1,
-      title: "Harvest Tea Leaves - Sector 4",
-      time: "07:30 AM - 11:30 AM",
-      completed: true,
-      status: "COMPLETED",
-      priority: "HIGH",
-    },
-    {
-      id: 2,
-      title: "Leaf Disease Visual Inspection",
-      time: "11:45 AM - 01:00 PM",
-      completed: false,
-      status: "IN PROGRESS",
-      priority: "MEDIUM",
-    },
-    {
-      id: 3,
-      title: "Weed Clearing - Drain Border B",
-      time: "01:30 PM - 03:00 PM",
-      completed: false,
-      status: "QUEUED",
-      priority: "LOW",
-    },
-  ]);
+  // No sample tasks are presented as assigned tasks.
+  const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
     if (initialModal === "profile") {
