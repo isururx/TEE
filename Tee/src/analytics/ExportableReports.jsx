@@ -64,7 +64,7 @@ export default function ExportableReports({ onNavigate = () => {} }) {
   const isBlockHealth = reportType === "block_health";
   const isInventory = reportType === "inventory";
   const isWorker = reportType === "worker";
-  const showBlock = ["overview", "yield", "inventory", "worker", "block_health"].includes(reportType);
+  const showBlock = ["overview", "yield", "worker", "block_health"].includes(reportType);
 
   function updateFilter(key, value) {
     setFilters((current) => ({ ...current, [key]: value }));
