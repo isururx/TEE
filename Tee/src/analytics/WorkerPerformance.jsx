@@ -3,6 +3,8 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getWorkerPerformanceAnalytics } from "../services/workerPerformanceApi.js";
+import GlobalDateRange from "./GlobalDateRange.jsx";
+import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./workerPerformance.css";
 
 function formatNumber(value) {
@@ -92,7 +94,7 @@ function AttendanceTrend({ points }) {
 }
 
 export default function WorkerPerformance({ onNavigate = () => {} }) {
-  const defaults = useMemo(getDefaultDates, []);
+  const defaults = useMemo(getInitialGlobalDateRange, []);
   const [dates, setDates] = useState(defaults);
   const [applied, setApplied] = useState(defaults);
   const [workerId, setWorkerId] = useState("");
@@ -103,6 +105,7 @@ export default function WorkerPerformance({ onNavigate = () => {} }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    saveGlobalDateRange(applied);
     let active = true;
     async function load() {
       setLoading(true);
@@ -162,15 +165,19 @@ export default function WorkerPerformance({ onNavigate = () => {} }) {
             <p>Review task completion and recorded attendance for workers in your authorized scope.</p>
           </header>
 
+          <GlobalDateRange
+            value={dates}
+            onChange={setDates}
+            onApply={() => setApplied({
+              ...dates,
+              ...(workerId ? { worker_id: workerId } : {}),
+              ...(blockId ? { block_id: blockId } : {}),
+              ...(supervisorId ? { supervisor_id: supervisorId } : {}),
+            })}
+            onClear={clearFilters}
+            loading={loading}
+          />
           <form className="worker-performance-filters" onSubmit={applyFilters}>
-            <label>Start date
-              <input type="date" value={dates.start_date} max={dates.end_date || undefined}
-                onChange={(event) => setDates((current) => ({ ...current, start_date: event.target.value }))} />
-            </label>
-            <label>End date
-              <input type="date" value={dates.end_date} min={dates.start_date || undefined}
-                onChange={(event) => setDates((current) => ({ ...current, end_date: event.target.value }))} />
-            </label>
             <label>Worker
               <select value={workerId} onChange={(event) => setWorkerId(event.target.value)}>
                 <option value="">All workers</option>
