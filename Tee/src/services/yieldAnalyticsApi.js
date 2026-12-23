@@ -52,7 +52,7 @@ function validateYieldReport(data) {
   if (!validBlockRows || !validTrendRows) {
     throw new Error("The yield report contains invalid chart data.");
   }
-  return validateYieldReport(data);
+  return data;
 }
 
 export async function getYieldProductivityReport(filters = {}) {
@@ -69,5 +69,5 @@ export async function getYieldProductivityReport(filters = {}) {
         : "Unable to load yield and productivity reports.",
     );
   }
-  return data;
+  return validateYieldReport(data);
 }
