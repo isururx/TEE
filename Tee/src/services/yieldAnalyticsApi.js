@@ -20,6 +20,7 @@ function validateYieldReport(data) {
     typeof data.period.start_date !== "string" ||
     typeof data.period.end_date !== "string" ||
     !isFiniteNumber(data.total_harvested_quantity_kg) ||
+    !Number.isInteger(data.invalid_quantity_records_count) ||
     !data.previous_period ||
     !isFiniteNumber(data.previous_period.previous_quantity_kg) ||
     !Array.isArray(data.block_yields) ||
