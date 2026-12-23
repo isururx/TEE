@@ -92,7 +92,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     setLoading(true);
     setError("");
     try {
-      if (!dateRange.start_date || !dateRange.end_date || dateRange.start_date > dateRange.end_date) throw new Error("Please select a valid date range. The start date must be on or before the end date.");
+      if (!appliedDateRange.start_date || !appliedDateRange.end_date || appliedDateRange.start_date > appliedDateRange.end_date) throw new Error("Please select a valid date range. The start date must be on or before the end date.");
       const query = new URLSearchParams(appliedDateRange);
       if (selectedBlockId) query.set("block_id", selectedBlockId);
       const response = await authFetch(`${API_BASE_URL}/api/analytics/overview?${query.toString()}`, { signal });
