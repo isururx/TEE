@@ -11,6 +11,7 @@ import {
   Camera,
   User,
   Leaf,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export default function SupervisorSidebar({
@@ -32,6 +33,7 @@ export default function SupervisorSidebar({
         { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
         { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
         { key: "blockHealth", label: "Block Health Overview", icon: Map },
+        { key: "exportReports", label: "Exportable Reports", icon: FileSpreadsheet },
       ],
     },
     {
