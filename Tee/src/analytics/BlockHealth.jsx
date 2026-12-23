@@ -4,6 +4,8 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getPlantationBlockHealth } from "../services/blockHealthApi.js";
+import GlobalDateRange from "./GlobalDateRange.jsx";
+import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./blockHealth.css";
 
 const STATUS_META = {
@@ -73,7 +75,7 @@ function BlockCard({ block, selected, onSelect }) {
   );
 }
 
-function DetailPanel({ block, onClose, onNavigate }) {
+function DetailPanel({ block, onClose, onNavigate, selectedRange }) {
   if (!block) {
     return (
       <section className="block-health-detail block-health-empty-detail">
@@ -112,7 +114,7 @@ function DetailPanel({ block, onClose, onNavigate }) {
       )}
 
       <div className="block-health-section">
-        <h3>Recent disease detections</h3>
+        <h3>Disease detections · {selectedRange.start_date} to {selectedRange.end_date}</h3>
         {block.recent_detections.length ? (
           <div className="block-health-table-wrap">
             <table className="block-health-table">
@@ -129,7 +131,7 @@ function DetailPanel({ block, onClose, onNavigate }) {
               </tbody>
             </table>
           </div>
-        ) : <p className="block-health-muted">No block-linked detections in the last 30 days.</p>}
+        ) : <p className="block-health-muted">No block-linked detections were recorded in the selected date range.</p>}
       </div>
 
       <div className="block-health-section">
@@ -171,6 +173,8 @@ function DetailPanel({ block, onClose, onNavigate }) {
 
 export default function BlockHealth({ onNavigate = () => {} }) {
   const [data, setData] = useState(null);
+  const [dateRange, setDateRange] = useState(getInitialGlobalDateRange);
+  const [appliedRange, setAppliedRange] = useState(getInitialGlobalDateRange);
   const [selectedBlockId, setSelectedBlockId] = useState(null);
   const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(true);
@@ -183,7 +187,7 @@ export default function BlockHealth({ onNavigate = () => {} }) {
       setLoading(true);
       setError("");
       try {
-        const result = await getPlantationBlockHealth();
+        const result = await getPlantationBlockHealth(appliedRange);
         if (active) {
           setData(result);
           setSelectedBlockId((current) =>
@@ -203,7 +207,11 @@ export default function BlockHealth({ onNavigate = () => {} }) {
     }
     load();
     return () => { active = false; };
-  }, [reloadKey]);
+  }, [reloadKey, appliedRange]);
+
+  useEffect(() => {
+    saveGlobalDateRange(appliedRange);
+  }, [appliedRange]);
 
   const filteredBlocks = useMemo(() => {
     const blocks = data?.blocks ?? [];
@@ -225,10 +233,22 @@ export default function BlockHealth({ onNavigate = () => {} }) {
           <header className="block-health-heading">
             <div>
               <h1>Plantation Block Health Overview</h1>
-              <p>Interactive estate block overview based on registered records and disease detections.</p>
+              <p>Health status uses the rolling 30-day window. The selected date range filters historical detection details only.</p>
             </div>
             <button type="button" onClick={() => setReloadKey((key) => key + 1)}>Refresh data</button>
           </header>
+
+          <GlobalDateRange
+            value={dateRange}
+            onChange={setDateRange}
+            onApply={() => setAppliedRange(dateRange)}
+            onClear={() => {
+              const defaults = getPresetDateRange("last30");
+              setDateRange(defaults);
+              setAppliedRange(defaults);
+            }}
+            loading={loading}
+          />
 
           {data && (
             <>
@@ -287,6 +307,7 @@ export default function BlockHealth({ onNavigate = () => {} }) {
                   block={selectedBlock}
                   onClose={() => setSelectedBlockId(null)}
                   onNavigate={onNavigate}
+                  selectedRange={appliedRange}
                 />
               </div>
 
