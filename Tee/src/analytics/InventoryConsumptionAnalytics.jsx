@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
-import { getInventoryConsumptionAnalytics } from "../services/inventoryAnalyticsApi.js";
+import { getInventoryConsumptionAnalytics, getInventoryItems, getInventorySuppliers } from "../services/inventoryAnalyticsApi.js";
 import "./inventoryAnalytics.css";
 
 function dateText(value) {
@@ -100,10 +100,26 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   const [filters, setFilters] = useState({ category: "", item_id: "", movement_type: "", supplier_id: "" });
   const [applied, setApplied] = useState(() => ({ start_date: dateText("start"), end_date: dateText("end") }));
   const [data, setData] = useState(null);
+  const [allItems, setAllItems] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [granularity, setGranularity] = useState("monthly");
   const [unit, setUnit] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([getInventoryItems(), getInventorySuppliers()])
+      .then(([items, supplierRows]) => {
+        if (!active) return;
+        setAllItems(items);
+        setSuppliers(supplierRows);
+      })
+      .catch((requestError) => {
+        if (active) setError(requestError.message || "Unable to load inventory filters.");
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -133,10 +149,10 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
     return () => { active = false; };
   }, [applied]);
 
-  const itemOptions = useMemo(() => data?.consumption_by_item ?? [], [data]);
+  const itemOptions = allItems;
   const categoryOptions = useMemo(
-    () => [...new Set(itemOptions.map((item) => item.category))].sort(),
-    [itemOptions],
+    () => [...new Set(allItems.map((item) => item.category || "General"))].sort(),
+    [allItems],
   );
 
   const applyFilters = (event) => {
@@ -192,7 +208,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
             <label>Inventory item
               <select value={filters.item_id} onChange={(event) => setFilters((current) => ({ ...current, item_id: event.target.value }))}>
                 <option value="">All items</option>
-                {itemOptions.map((item) => <option key={item.item_id} value={item.item_id}>{item.item_name}</option>)}
+                {itemOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </label>
             <label>Movement type
@@ -202,9 +218,11 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
                 <option value="IN">Stock IN</option>
               </select>
             </label>
-            <label>Supplier ID
-              <input type="number" min="1" placeholder="Any supplier" value={filters.supplier_id}
-                onChange={(event) => setFilters((current) => ({ ...current, supplier_id: event.target.value }))} />
+            <label>Supplier
+              <select value={filters.supplier_id} onChange={(event) => setFilters((current) => ({ ...current, supplier_id: event.target.value }))}>
+                <option value="">All suppliers</option>
+                {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+              </select>
             </label>
             <button type="submit">Apply filters</button>
             <button type="button" className="secondary" onClick={clearFilters}>Clear</button>
@@ -222,8 +240,8 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
               )}
               <div className="inventory-analytics-metrics">
                 <Metric label="Inventory movements" value={formatQuantity(data.overview.movement_count)} hint="IN and OUT records in selected period" />
-                <Metric label="Consumed quantities" value={data.overview.stock_consumed_by_unit.length} hint="Distinct measurement units with OUT movements" />
-                <Metric label="Received quantities" value={data.overview.stock_received_by_unit.length} hint="Distinct measurement units with IN movements" />
+                <Metric label="Consumption units" value={data.overview.stock_consumed_by_unit.length} hint="Different units used in Stock OUT movements" />
+                <Metric label="Receiving units" value={data.overview.stock_received_by_unit.length} hint="Different units used in Stock IN movements" />
                 <Metric label="Most consumed items" value={data.overview.most_consumed_items.length} hint="Top recorded stock-out items" />
               </div>
 
