@@ -71,26 +71,42 @@ function HorizontalBars({ title, rows, labelKey }) {
   );
 }
 
-function TrendChart({ title, rows, selectedUnit }) {
-  const points = rows.filter((row) => row.movement_type === "OUT" && (!selectedUnit || row.unit === selectedUnit));
+function TrendChart({ title, rows, selectedUnit, movementType }) {
+  const points = rows.filter((row) => row.movement_type === movementType && (!selectedUnit || row.unit === selectedUnit));
   const maximum = Math.max(1, ...points.map((row) => row.quantity));
+  const chartPoints = points.map((point, index) => ({
+    x: points.length < 2 ? 50 : 24 + (index / (points.length - 1)) * 952,
+    y: 220 - (point.quantity / maximum) * 190,
+    ...point,
+  }));
+  const polyline = chartPoints.map((point) => `${point.x},${point.y}`).join(" ");
   return (
     <section className="inventory-analytics-panel">
       <h2>{title}</h2>
-      {!points.length ? <p className="inventory-analytics-muted">No consumption trend data is available for this unit and period.</p> : (
-        <div className="inventory-analytics-trend">
-          {points.map((point) => (
-            <div className="inventory-analytics-trend-row" key={point.period}>
-              <span>{point.period}</span>
-              <div className="inventory-analytics-track">
-                <div className="inventory-analytics-fill" style={{ width: `${(point.quantity / maximum) * 100}%` }} />
-              </div>
-              <strong>{formatQuantity(point.quantity)} {point.unit}</strong>
-            </div>
-          ))}
+      {!points.length ? <p className="inventory-analytics-muted">No {movementType === "OUT" ? "consumption" : "stock received"} trend data is available for this unit and period.</p> : (
+        <div className="inventory-analytics-line-chart">
+          <svg viewBox="0 0 1000 260" role="img" aria-label={title || `${movementType === "OUT" ? "Consumption" : "Stock received"} trend line chart`}>
+            {[30, 90, 150, 210].map((y) => <line key={y} x1="24" y1={y} x2="976" y2={y} className="inventory-analytics-gridline" />)}
+            <polyline points={polyline} className="inventory-analytics-line" />
+            {chartPoints.map((point) => (
+              <g key={point.period}>
+                <circle cx={point.x} cy={point.y} r="4" className="inventory-analytics-dot">
+                  <title>{point.period}: {formatQuantity(point.quantity)} {point.unit}</title>
+                </circle>
+              </g>
+            ))}
+          </svg>
+          <div className="inventory-analytics-trend-labels">
+            {chartPoints.filter((_, index) => index === 0 || index === chartPoints.length - 1 || index % Math.max(1, Math.ceil(chartPoints.length / 5)) === 0)
+              .map((point) => <span key={point.period}>{point.period}</span>)}
+          </div>
+          <div className="inventory-analytics-line-summary">
+            <strong>{formatQuantity(points.reduce((sum, point) => sum + point.quantity, 0))} {selectedUnit}</strong>
+            <span>{movementType === "OUT" ? "Total consumed" : "Total received"} in selected period</span>
+          </div>
         </div>
       )}
-      <p className="inventory-analytics-muted">Values are grouped by unit. Stock received is not included in consumption.</p>
+      <p className="inventory-analytics-muted">Trend quantities are displayed separately by measurement unit.</p>
     </section>
   );
 }
@@ -178,6 +194,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   };
 
   const trendRows = data?.trends?.[granularity] ?? [];
+  const selectedMovementType = applied.movement_type || "OUT";
 
   return (
     <div className="inventory-analytics-shell">
@@ -239,10 +256,10 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
                 </div>
               )}
               <div className="inventory-analytics-metrics">
-                <Metric label="Inventory movements" value={formatQuantity(data.overview.movement_count)} hint="IN and OUT records in selected period" />
-                <Metric label="Consumption units" value={data.overview.stock_consumed_by_unit.length} hint="Different units used in Stock OUT movements" />
-                <Metric label="Receiving units" value={data.overview.stock_received_by_unit.length} hint="Different units used in Stock IN movements" />
-                <Metric label="Most consumed items" value={data.overview.most_consumed_items.length} hint="Top recorded stock-out items" />
+                <Metric label="Inventory movements" value={formatQuantity(data.overview.movement_count)} hint={`${data.overview.stock_in_movement_count} stock IN · ${data.overview.stock_out_movement_count} stock OUT`} />
+                <Metric label="Stock consumed" value={data.overview.stock_consumed_by_unit.length ? data.overview.stock_consumed_by_unit.map((row) => `${formatQuantity(row.quantity)} ${row.unit}`).join(" · ") : "—"} hint="Recorded stock OUT quantities" />
+                <Metric label="Stock received" value={data.overview.stock_received_by_unit.length ? data.overview.stock_received_by_unit.map((row) => `${formatQuantity(row.quantity)} ${row.unit}`).join(" · ") : "—"} hint="Recorded stock IN quantities" />
+                <Metric label="Most consumed item" value={data.overview.most_consumed_items[0]?.item_name || "—"} hint={data.overview.most_consumed_items[0] ? `${formatQuantity(data.overview.most_consumed_items[0].quantity_consumed)} ${data.overview.most_consumed_items[0].unit}` : "No recorded consumption"} />
               </div>
 
               <div className="inventory-analytics-summary-grid">
@@ -265,11 +282,11 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
                       <option value="monthly">Monthly</option>
                     </select>
                     <select value={unit} onChange={(event) => setUnit(event.target.value)} aria-label="Measurement unit">
-                      {data.overview.stock_consumed_by_unit.map((row) => <option key={row.unit} value={row.unit}>{row.unit}</option>)}
+                      {[...new Set(trendRows.filter((row) => row.movement_type === selectedMovementType).map((row) => row.unit))].map((value) => <option key={value} value={value}>{value}</option>)}
                     </select>
                   </div>
                 </div>
-                <TrendChart title="" rows={trendRows} selectedUnit={unit} />
+                <TrendChart title="" rows={trendRows} selectedUnit={unit} movementType={selectedMovementType} />
               </section>
 
               <section className="inventory-analytics-panel">
