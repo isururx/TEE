@@ -15,6 +15,34 @@ function dateText(value) {
   return value === "start" ? format(start) : format(end);
 }
 
+function getPresetRange(preset) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const end = new Date(today);
+  const start = new Date(today);
+  if (preset === "yesterday") {
+    start.setDate(start.getDate() - 1);
+    end.setDate(end.getDate() - 1);
+  } else if (preset === "last7") {
+    start.setDate(start.getDate() - 6);
+  } else if (preset === "last30") {
+    start.setDate(start.getDate() - 29);
+  } else if (preset === "thisMonth") {
+    start.setDate(1);
+  } else if (preset === "previousMonth") {
+    start.setDate(1);
+    start.setMonth(start.getMonth() - 1);
+    end.setDate(0);
+  }
+  const format = (value) => {
+    const year = value.getFullYear();
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+  return { start_date: format(start), end_date: format(end) };
+}
+
 function Metric({ label, value, hint }) {
   return (
     <article className="inventory-analytics-metric">
@@ -112,9 +140,10 @@ function TrendChart({ title, rows, selectedUnit, movementType }) {
 }
 
 export default function InventoryAnalytics({ onNavigate = () => {} }) {
-  const [dates, setDates] = useState(() => ({ start_date: dateText("start"), end_date: dateText("end") }));
+  const [datePreset, setDatePreset] = useState("last30");
+  const [dates, setDates] = useState(() => getPresetRange("last30"));
   const [filters, setFilters] = useState({ category: "", item_id: "", movement_type: "", supplier_id: "" });
-  const [applied, setApplied] = useState(() => ({ start_date: dateText("start"), end_date: dateText("end") }));
+  const [applied, setApplied] = useState(() => getPresetRange("last30"));
   const [data, setData] = useState(null);
   const [allItems, setAllItems] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -171,12 +200,20 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
     [allItems],
   );
 
+  const handlePresetChange = (preset) => {
+    setDatePreset(preset);
+    if (preset !== "custom") {
+      setDates(getPresetRange(preset));
+    }
+  };
+
   const applyFilters = (event) => {
     event.preventDefault();
     if (dates.start_date && dates.end_date && dates.start_date > dates.end_date) {
       setError("Start date must be on or before end date.");
       return;
     }
+    setDatePreset("custom");
     setApplied({
       ...dates,
       ...(filters.category ? { category: filters.category } : {}),
@@ -187,7 +224,8 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   };
 
   const clearFilters = () => {
-    const defaults = { start_date: dateText("start"), end_date: dateText("end") };
+    const defaults = getPresetRange("last30");
+    setDatePreset("last30");
     setDates(defaults);
     setFilters({ category: "", item_id: "", movement_type: "", supplier_id: "" });
     setApplied(defaults);
@@ -212,6 +250,17 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
           </header>
 
           <form className="inventory-analytics-filters" onSubmit={applyFilters}>
+            <label>Date range
+              <select value={datePreset} onChange={(event) => handlePresetChange(event.target.value)}>
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="last7">Last 7 days</option>
+                <option value="last30">Last 30 days</option>
+                <option value="thisMonth">This month</option>
+                <option value="previousMonth">Previous month</option>
+                <option value="custom">Custom date range</option>
+              </select>
+            </label>
             <label>Start date
               <input type="date" value={dates.start_date} max={dates.end_date || undefined}
                 onChange={(event) => setDates((current) => ({ ...current, start_date: event.target.value }))} />
