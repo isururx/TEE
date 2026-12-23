@@ -7,6 +7,7 @@ import {
   CheckSquare,
   Clock,
   Package,
+  PackageSearch,
   Truck,
   Camera,
   Settings,
@@ -26,6 +27,7 @@ export default function ManagerSidebar({
         { key: "dashboard", label: "Manager Dashboard", icon: LayoutDashboard },
         { key: "analytics", label: "State Analytics", icon: BarChart3 },
         { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
+        { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
       ],
     },
     {
