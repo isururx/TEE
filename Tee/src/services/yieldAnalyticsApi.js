@@ -22,7 +22,12 @@ function validateYieldReport(data) {
     !isFiniteNumber(data.total_harvested_quantity_kg) ||
     !Number.isInteger(data.invalid_quantity_records_count) ||
     !data.previous_period ||
+    !isFiniteNumber(data.previous_period.current_quantity_kg) ||
     !isFiniteNumber(data.previous_period.previous_quantity_kg) ||
+    !(
+      data.previous_period.change_percent === null ||
+      isFiniteNumber(data.previous_period.change_percent)
+    ) ||
     !Array.isArray(data.block_yields) ||
     !Array.isArray(data.available_blocks) ||
     !Array.isArray(data.daily_trend) ||
@@ -36,7 +41,8 @@ function validateYieldReport(data) {
   const validBlockRows = data.block_yields.every((row) =>
     Number.isInteger(row.block_id) &&
     isFiniteNumber(row.harvested_quantity_kg) &&
-    (row.block_area === null || row.block_area === undefined || isFiniteNumber(row.block_area))
+    (row.block_area === null || row.block_area === undefined || isFiniteNumber(row.block_area)) &&
+    (row.yield_per_hectare === null || row.yield_per_hectare === undefined || isFiniteNumber(row.yield_per_hectare))
   );
   const validTrendRows = ["daily_trend", "weekly_trend", "monthly_trend"].every((key) =>
     data[key].every((row) =>
