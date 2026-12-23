@@ -6,16 +6,17 @@ import { getYieldProductivityReport } from "../services/yieldAnalyticsApi.js";
 import "./yieldProductivity.css";
 
 function toInputDate(value) {
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
+  const year = value.getUTCFullYear();
+  const month = String(value.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(value.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
 
 function defaultRange() {
-  const end = new Date();
+  const now = new Date();
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const start = new Date(end);
-  start.setDate(start.getDate() - 29);
+  start.setUTCDate(start.getUTCDate() - 29);
   return { startDate: toInputDate(start), endDate: toInputDate(end) };
 }
 
