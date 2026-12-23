@@ -61,6 +61,8 @@ function validateInventoryAnalytics(data) {
     !data.period || typeof data.period.start_date !== "string" ||
     typeof data.period.end_date !== "string" ||
     !data.overview || !Number.isInteger(data.overview.movement_count) ||
+    !Number.isInteger(data.overview.stock_in_movement_count) ||
+    !Number.isInteger(data.overview.stock_out_movement_count) ||
     !Number.isInteger(data.overview.invalid_quantity_records_count) ||
     typeof data.cost_analytics_available !== "boolean" ||
     typeof data.cost_analytics_note !== "string" ||
