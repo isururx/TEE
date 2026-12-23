@@ -211,14 +211,14 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
                         <div className="yield-track"><div className="yield-fill" style={{ width: `${(block.harvested_quantity_kg / maxYield) * 100}%` }} /></div>
                         <span>{quantity(block.harvested_quantity_kg)}</span>
                         <small>
-                          {block.block_area == null ? "Area not recorded" : `Area: ${number(block.block_area)} ha`}
-                          {block.yield_per_hectare == null ? " · Yield/ha unavailable" : ` · Yield: ${number(block.yield_per_hectare)} kg/ha`}
+                          {block.block_area == null ? "Area not recorded" : `Area: ${number(block.block_area)} (unit not confirmed)`}
+                          {block.yield_per_hectare == null ? " · Yield per hectare unavailable" : ` · Yield: ${number(block.yield_per_hectare)} kg/ha`}
                         </small>
                       </div>
                     ))}
                   </div>
                 )}
-                <p className="yield-muted">Yield per hectare is calculated using the existing block-area convention (hectares). Worker-level filtering is unavailable because harvest records do not contain a reliable worker association.</p>
+                <p className="yield-muted">Yield per hectare is unavailable until the plantation block area unit is confirmed. Worker-level filtering is unavailable because harvest records do not contain a reliable worker association.</p>
               </section>
 
               <div className="yield-trend-grid">
