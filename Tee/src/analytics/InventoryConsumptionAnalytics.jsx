@@ -185,7 +185,6 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
       setError("Start date must be on or before end date.");
       return;
     }
-    setDatePreset("custom");
     setApplied({
       ...dates,
       ...(filters.category ? { category: filters.category } : {}),
@@ -235,11 +234,11 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
             </label>
             <label>Start date
               <input type="date" value={dates.start_date} max={dates.end_date || undefined}
-                onChange={(event) => setDates((current) => ({ ...current, start_date: event.target.value }))} />
+                onChange={(event) => { setDatePreset("custom"); setDates((current) => ({ ...current, start_date: event.target.value })); }} />
             </label>
             <label>End date
               <input type="date" value={dates.end_date} min={dates.start_date || undefined}
-                onChange={(event) => setDates((current) => ({ ...current, end_date: event.target.value }))} />
+                onChange={(event) => { setDatePreset("custom"); setDates((current) => ({ ...current, end_date: event.target.value })); }} />
             </label>
             <label>Category
               <select value={filters.category} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}>
@@ -299,7 +298,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
 
               <section className="inventory-analytics-panel">
                 <div className="inventory-analytics-chart-header">
-                  <h2>Consumption over time</h2>
+                  <h2>{selectedMovementType === "IN" ? "Stock received over time" : "Consumption over time"}</h2>
                   <div className="inventory-analytics-chart-controls">
                     <select value={granularity} onChange={(event) => setGranularity(event.target.value)} aria-label="Trend period">
                       <option value="daily">Daily</option>
