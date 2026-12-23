@@ -14,6 +14,7 @@ import {
   Settings,
   Leaf,
   User,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export default function ManagerSidebar({
@@ -31,6 +32,7 @@ export default function ManagerSidebar({
         { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
         { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
         { key: "blockHealth", label: "Block Health Overview", icon: Map },
+        { key: "exportReports", label: "Exportable Reports", icon: FileSpreadsheet },
       ],
     },
     {
