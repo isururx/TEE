@@ -4,6 +4,8 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { downloadAnalyticsReport } from "../services/exportableReportsApi.js";
+import GlobalDateRange from "./GlobalDateRange.jsx";
+import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./exportableReports.css";
 
 const REPORT_OPTIONS = [
@@ -14,38 +16,9 @@ const REPORT_OPTIONS = [
   { value: "block_health", label: "Plantation Block Health (rolling 30 days)" },
 ];
 
-function formatDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function presetDates(preset) {
-  const end = new Date();
-  end.setHours(0, 0, 0, 0);
-  const start = new Date(end);
-  if (preset === "yesterday") {
-    start.setDate(start.getDate() - 1);
-    end.setDate(end.getDate() - 1);
-  } else if (preset === "last7") {
-    start.setDate(start.getDate() - 6);
-  } else if (preset === "last30") {
-    start.setDate(start.getDate() - 29);
-  } else if (preset === "thisMonth") {
-    start.setDate(1);
-  } else if (preset === "previousMonth") {
-    start.setDate(1);
-    start.setMonth(start.getMonth() - 1);
-    end.setDate(0);
-  }
-  return { start_date: formatDate(start), end_date: formatDate(end) };
-}
-
 export default function ExportableReports({ onNavigate = () => {} }) {
-  const initialDates = useMemo(() => presetDates("last30"), []);
+  const initialDates = useMemo(getInitialGlobalDateRange, []);
   const [reportType, setReportType] = useState("overview");
-  const [preset, setPreset] = useState("last30");
   const [dates, setDates] = useState(initialDates);
   const [filters, setFilters] = useState({
     block_id: "",
@@ -70,12 +43,12 @@ export default function ExportableReports({ onNavigate = () => {} }) {
     setFilters((current) => ({ ...current, [key]: value }));
   }
 
-  function changePreset(value) {
-    setPreset(value);
-    if (value !== "custom") setDates(presetDates(value));
-  }
-
   async function handleGenerate() {
+    if (!dates.start_date || !dates.end_date || dates.start_date > dates.end_date) {
+      setError("Start date must be on or before end date.");
+      return;
+    }
+    saveGlobalDateRange(dates);
     setLoading(true);
     setError("");
     setSuccess("");
@@ -83,7 +56,7 @@ export default function ExportableReports({ onNavigate = () => {} }) {
       const request = {
         report_type: reportType,
         export_format: format,
-        ...(isBlockHealth ? {} : dates),
+        ...dates,
         ...(showBlock && filters.block_id ? { block_id: filters.block_id } : {}),
         ...(isWorker && filters.worker_id ? { worker_id: filters.worker_id } : {}),
         ...(isWorker && filters.supervisor_id ? { supervisor_id: filters.supervisor_id } : {}),
@@ -136,35 +109,10 @@ export default function ExportableReports({ onNavigate = () => {} }) {
                 </select>
               </label>
 
-              {isBlockHealth ? (
-                <div className="export-reports-period-note">
-                  <strong>Reporting period</strong>
-                  <span>Uses the same rolling 30-day detection window as the Block Health Overview.</span>
-                </div>
-              ) : (
-                <>
-                  <label>
-                    Date range preset
-                    <select value={preset} onChange={(event) => changePreset(event.target.value)}>
-                      <option value="today">Today</option>
-                      <option value="yesterday">Yesterday</option>
-                      <option value="last7">Last 7 days</option>
-                      <option value="last30">Last 30 days</option>
-                      <option value="thisMonth">This month</option>
-                      <option value="previousMonth">Previous month</option>
-                      <option value="custom">Custom date range</option>
-                    </select>
-                  </label>
-                  <label>
-                    Start date
-                    <input type="date" value={dates.start_date} onChange={(event) => { setDates((current) => ({ ...current, start_date: event.target.value })); setPreset("custom"); }} />
-                  </label>
-                  <label>
-                    End date
-                    <input type="date" value={dates.end_date} min={dates.start_date} onChange={(event) => { setDates((current) => ({ ...current, end_date: event.target.value })); setPreset("custom"); }} />
-                  </label>
-                </>
-              )}
+              <div className="export-reports-period-note">
+                <strong>Selected reporting period</strong>
+                <span>{dates.start_date} to {dates.end_date}. Block Health status remains based on its rolling 30-day rule; the selected period filters detection details.</span>
+              </div>
 
               {showBlock && (
                 <label>
@@ -212,6 +160,14 @@ export default function ExportableReports({ onNavigate = () => {} }) {
               )}
             </div>
 
+            <GlobalDateRange
+              value={dates}
+              onChange={setDates}
+              onApply={() => saveGlobalDateRange(dates)}
+              onClear={() => setDates(getInitialGlobalDateRange())}
+              loading={loading}
+            />
+
             <div className="export-reports-format">
               <h3>Export format</h3>
               <div className="export-reports-format-options">
@@ -230,7 +186,7 @@ export default function ExportableReports({ onNavigate = () => {} }) {
             {success && <div className="export-reports-message success" role="status">{success}</div>}
 
             <div className="export-reports-actions">
-              <button type="button" onClick={handleGenerate} disabled={loading || (!isBlockHealth && (!dates.start_date || !dates.end_date || dates.start_date > dates.end_date))}>
+              <button type="button" onClick={handleGenerate} disabled={loading || (!dates.start_date || !dates.end_date || dates.start_date > dates.end_date)}>
                 {loading ? <RefreshCw size={17} className="export-reports-spin" /> : <Download size={17} />}
                 {loading ? "Generating report…" : `Generate and download ${format.toUpperCase()}`}
               </button>
