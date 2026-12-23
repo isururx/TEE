@@ -234,7 +234,7 @@ export default function BlockHealth({ onNavigate = () => {} }) {
             <>
               <div className="block-health-summary">
                 <article><span>Total blocks</span><strong>{data.total_blocks}</strong></article>
-                <article><span>Unassigned workers</span><strong>{data.total_unassigned_workers}</strong></article>
+                <article><span>Unassigned workers</span><strong>{data.total_unassigned_workers == null ? "N/A" : data.total_unassigned_workers}</strong></article>
                 <article><span>Low coverage blocks</span><strong>{(data.blocks || []).filter((block) => block.worker_coverage.low_coverage).length}</strong></article>
                 <article><span>Detection window</span><strong>{data.lookback_days} days</strong></article>
               </div>
