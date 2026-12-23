@@ -3,6 +3,8 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getInventoryConsumptionAnalytics } from "../services/inventoryAnalyticsApi.js";
+import GlobalDateRange from "./GlobalDateRange.jsx";
+import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./inventoryAnalytics.css";
 
 function getPresetRange(preset) {
@@ -130,10 +132,9 @@ function TrendChart({ title, rows, selectedUnit, movementType }) {
 }
 
 export default function InventoryAnalytics({ onNavigate = () => {} }) {
-  const [datePreset, setDatePreset] = useState("last30");
-  const [dates, setDates] = useState(() => getPresetRange("last30"));
+  const [dates, setDates] = useState(getInitialGlobalDateRange);
   const [filters, setFilters] = useState({ category: "", item_id: "", movement_type: "", supplier_id: "" });
-  const [applied, setApplied] = useState(() => getPresetRange("last30"));
+  const [applied, setApplied] = useState(getInitialGlobalDateRange);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -141,6 +142,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   const [unit, setUnit] = useState("");
 
   useEffect(() => {
+    saveGlobalDateRange(applied);
     let active = true;
     async function load() {
       setLoading(true);
@@ -172,16 +174,9 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   const categoryOptions = data?.available_categories ?? [];
   const supplierOptions = data?.available_suppliers ?? [];
 
-  const handlePresetChange = (preset) => {
-    setDatePreset(preset);
-    if (preset !== "custom") {
-      setDates(getPresetRange(preset));
-    }
-  };
-
   const applyFilters = (event) => {
     event.preventDefault();
-    if (dates.start_date && dates.end_date && dates.start_date > dates.end_date) {
+    if (!dates.start_date || !dates.end_date || dates.start_date > dates.end_date) {
       setError("Start date must be on or before end date.");
       return;
     }
@@ -195,8 +190,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   };
 
   const clearFilters = () => {
-    const defaults = getPresetRange("last30");
-    setDatePreset("last30");
+    const defaults = getInitialGlobalDateRange();
     setDates(defaults);
     setFilters({ category: "", item_id: "", movement_type: "", supplier_id: "" });
     setApplied(defaults);
@@ -220,26 +214,20 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
             <p>Review recorded stock-in and stock-out movements, resource usage and category consumption.</p>
           </header>
 
+          <GlobalDateRange
+            value={dates}
+            onChange={setDates}
+            onApply={() => setApplied({
+              ...dates,
+              ...(filters.category ? { category: filters.category } : {}),
+              ...(filters.item_id ? { item_id: filters.item_id } : {}),
+              ...(filters.movement_type ? { movement_type: filters.movement_type } : {}),
+              ...(filters.supplier_id ? { supplier_id: filters.supplier_id } : {}),
+            })}
+            onClear={clearFilters}
+            loading={loading}
+          />
           <form className="inventory-analytics-filters" onSubmit={applyFilters}>
-            <label>Date range
-              <select value={datePreset} onChange={(event) => handlePresetChange(event.target.value)}>
-                <option value="today">Today</option>
-                <option value="yesterday">Yesterday</option>
-                <option value="last7">Last 7 days</option>
-                <option value="last30">Last 30 days</option>
-                <option value="thisMonth">This month</option>
-                <option value="previousMonth">Previous month</option>
-                <option value="custom">Custom date range</option>
-              </select>
-            </label>
-            <label>Start date
-              <input type="date" value={dates.start_date} max={dates.end_date || undefined}
-                onChange={(event) => { setDatePreset("custom"); setDates((current) => ({ ...current, start_date: event.target.value })); }} />
-            </label>
-            <label>End date
-              <input type="date" value={dates.end_date} min={dates.start_date || undefined}
-                onChange={(event) => { setDatePreset("custom"); setDates((current) => ({ ...current, end_date: event.target.value })); }} />
-            </label>
             <label>Category
               <select value={filters.category} onChange={(event) => setFilters((current) => ({ ...current, category: event.target.value }))}>
                 <option value="">All categories</option>
@@ -265,8 +253,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
                 {supplierOptions.map((supplier) => <option key={supplier.supplier_id} value={supplier.supplier_id}>{supplier.supplier_name}</option>)}
               </select>
             </label>
-            <button type="submit">Apply filters</button>
-            <button type="button" className="secondary" onClick={clearFilters}>Clear</button>
+            <button type="submit">Apply other filters</button>
           </form>
 
           {error && <div className="inventory-analytics-error" role="alert">{error}</div>}
