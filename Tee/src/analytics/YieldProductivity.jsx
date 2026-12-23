@@ -231,7 +231,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
               <section className="yield-panel">
                 <h2>Productivity insights</h2>
                 <p>Highest producing block: {data.highest_producing_block ? `Block ${data.highest_producing_block.block_id} (${quantity(data.highest_producing_block.harvested_quantity_kg)})` : "No recorded harvest."}</p>
-                <p>Lowest producing block with recorded harvest: {data.lowest_producing_block ? `Block ${data.lowest_producing_block.block_id} (${quantity(data.lowest_producing_block.harvested_quantity_kg)})` : "No recorded harvest."}</p>
+                <p>Lowest producing block: {data.lowest_producing_block ? `Block ${data.lowest_producing_block.block_id} (${quantity(data.lowest_producing_block.harvested_quantity_kg)})` : "No recorded harvest."}</p>
                 <p className="yield-muted">{data.worker_productivity_note}</p>
               </section>
             </>
