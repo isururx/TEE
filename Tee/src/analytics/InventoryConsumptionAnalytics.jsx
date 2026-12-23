@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
-import { getInventoryConsumptionAnalytics, getInventoryItems, getInventorySuppliers } from "../services/inventoryAnalyticsApi.js";
+import { getInventoryConsumptionAnalytics } from "../services/inventoryAnalyticsApi.js";
 import "./inventoryAnalytics.css";
 
 function dateText(value) {
@@ -145,26 +145,10 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   const [filters, setFilters] = useState({ category: "", item_id: "", movement_type: "", supplier_id: "" });
   const [applied, setApplied] = useState(() => getPresetRange("last30"));
   const [data, setData] = useState(null);
-  const [allItems, setAllItems] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [granularity, setGranularity] = useState("monthly");
   const [unit, setUnit] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    Promise.all([getInventoryItems(), getInventorySuppliers()])
-      .then(([items, supplierRows]) => {
-        if (!active) return;
-        setAllItems(items);
-        setSuppliers(supplierRows);
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.message || "Unable to load inventory filters.");
-      });
-    return () => { active = false; };
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -194,11 +178,9 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
     return () => { active = false; };
   }, [applied]);
 
-  const itemOptions = allItems;
-  const categoryOptions = useMemo(
-    () => [...new Set(allItems.map((item) => item.category || "General"))].sort(),
-    [allItems],
-  );
+  const itemOptions = data?.available_items ?? [];
+  const categoryOptions = data?.available_categories ?? [];
+  const supplierOptions = data?.available_suppliers ?? [];
 
   const handlePresetChange = (preset) => {
     setDatePreset(preset);
@@ -278,7 +260,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
             <label>Inventory item
               <select value={filters.item_id} onChange={(event) => setFilters((current) => ({ ...current, item_id: event.target.value }))}>
                 <option value="">All items</option>
-                {itemOptions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                {itemOptions.map((item) => <option key={item.item_id} value={item.item_id}>{item.item_name}</option>)}
               </select>
             </label>
             <label>Movement type
@@ -291,7 +273,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
             <label>Supplier
               <select value={filters.supplier_id} onChange={(event) => setFilters((current) => ({ ...current, supplier_id: event.target.value }))}>
                 <option value="">All suppliers</option>
-                {suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}
+                {supplierOptions.map((supplier) => <option key={supplier.supplier_id} value={supplier.supplier_id}>{supplier.supplier_name}</option>)}
               </select>
             </label>
             <button type="submit">Apply filters</button>
