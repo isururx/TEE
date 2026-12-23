@@ -195,6 +195,10 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
 
   const trendRows = data?.trends?.[granularity] ?? [];
   const selectedMovementType = applied.movement_type || "OUT";
+  const trendUnits = [...new Set(trendRows
+    .filter((row) => row.movement_type === selectedMovementType)
+    .map((row) => row.unit))];
+  const selectedTrendUnit = trendUnits.includes(unit) ? unit : (trendUnits[0] || "");
 
   return (
     <div className="inventory-analytics-shell">
@@ -281,12 +285,41 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
                       <option value="weekly">Weekly</option>
                       <option value="monthly">Monthly</option>
                     </select>
-                    <select value={unit} onChange={(event) => setUnit(event.target.value)} aria-label="Measurement unit">
-                      {[...new Set(trendRows.filter((row) => row.movement_type === selectedMovementType).map((row) => row.unit))].map((value) => <option key={value} value={value}>{value}</option>)}
+                    <select value={selectedTrendUnit} onChange={(event) => setUnit(event.target.value)} aria-label="Measurement unit" disabled={!trendUnits.length}>
+                      {trendUnits.map((value) => <option key={value} value={value}>{value}</option>)}
                     </select>
                   </div>
                 </div>
-                <TrendChart title="" rows={trendRows} selectedUnit={unit} movementType={selectedMovementType} />
+                <TrendChart title="" rows={trendRows} selectedUnit={selectedTrendUnit} movementType={selectedMovementType} />
+              </section>
+
+              <section className="inventory-analytics-panel">
+                <h2>Recent inventory movements</h2>
+                {!data.recent_movements.length ? <p className="inventory-analytics-muted">No inventory movements were recorded in this period.</p> : (
+                  <div className="inventory-analytics-table-wrap">
+                    <table className="inventory-analytics-table">
+                      <thead><tr><th>Date</th><th>Item</th><th>Movement</th><th>Quantity</th><th>Purpose</th><th>Recorded by</th><th>Block</th></tr></thead>
+                      <tbody>{data.recent_movements.map((movement) => (
+                        <tr key={movement.movement_id}>
+                          <td>{new Date(movement.timestamp).toLocaleString()}</td>
+                          <td>{movement.item_name}</td>
+                          <td><span className={`inventory-analytics-movement-tag ${movement.movement_type.toLowerCase()}`}>{movement.movement_type}</span></td>
+                          <td>{formatQuantity(movement.quantity)} {movement.unit}</td>
+                          <td>{movement.purpose || "—"}</td>
+                          <td>{movement.recorded_by_name || "Not recorded"}</td>
+                          <td>{movement.block_id ?? "Not assigned"}</td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+
+              <section className="inventory-analytics-panel">
+                <h2>Data quality and reporting notes</h2>
+                <ul className="inventory-analytics-notes">
+                  {data.data_quality_notes.map((note, index) => <li key={index}>{note}</li>)}
+                </ul>
               </section>
 
               <section className="inventory-analytics-panel">
