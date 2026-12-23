@@ -93,7 +93,8 @@ function TrendChart({ title, points }) {
 }
 
 export default function YieldProductivity({ onNavigate = () => {} }) {
-  const [dates, setDates] = useState(defaultRange);
+  const [draftFilters, setDraftFilters] = useState(defaultRange);
+  const [appliedFilters, setAppliedFilters] = useState(defaultRange);
   const [blockId, setBlockId] = useState("");
   const [harvestPeriod, setHarvestPeriod] = useState("daily");
   const [data, setData] = useState(null);
@@ -107,13 +108,13 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
       setLoading(true);
       setError("");
       try {
-        if (!dates.startDate || !dates.endDate || dates.startDate > dates.endDate) {
+        if (!appliedFilters.startDate || !appliedFilters.endDate || appliedFilters.startDate > appliedFilters.endDate) {
           throw new Error("Start date must be on or before end date.");
         }
         const result = await getYieldProductivityReport({
-          start_date: dates.startDate,
-          end_date: dates.endDate,
-          ...(blockId ? { block_id: blockId } : {}),
+          start_date: appliedFilters.startDate,
+          end_date: appliedFilters.endDate,
+          ...(appliedFilters.blockId ? { block_id: appliedFilters.blockId } : {}),
         });
         if (active) setData(result);
       } catch (requestError) {
@@ -127,7 +128,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
     }
     load();
     return () => { active = false; };
-  }, [dates, blockId, reloadKey]);
+  }, [appliedFilters, reloadKey]);
 
   const blocks = data?.block_yields ?? [];
   const maxYield = useMemo(
@@ -147,16 +148,19 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
             <p>Review recorded tea harvest quantities and compare plantation block output.</p>
           </header>
 
-          <form className="yield-filters" onSubmit={(event) => { event.preventDefault(); setReloadKey((key) => key + 1); }}>
+          <form className="yield-filters" onSubmit={(event) => {
+            event.preventDefault();
+            setAppliedFilters({ ...draftFilters, blockId });
+          }}>
             <label>
               Start date
-              <input type="date" value={dates.startDate} max={dates.endDate || undefined}
-                onChange={(event) => setDates((current) => ({ ...current, startDate: event.target.value }))} />
+              <input type="date" value={draftFilters.startDate} max={draftFilters.endDate || undefined}
+                onChange={(event) => setDraftFilters((current) => ({ ...current, startDate: event.target.value }))} />
             </label>
             <label>
               End date
-              <input type="date" value={dates.endDate} min={dates.startDate || undefined}
-                onChange={(event) => setDates((current) => ({ ...current, endDate: event.target.value }))} />
+              <input type="date" value={draftFilters.endDate} min={draftFilters.startDate || undefined}
+                onChange={(event) => setDraftFilters((current) => ({ ...current, endDate: event.target.value }))} />
             </label>
             <label>
               Plantation block
@@ -165,6 +169,12 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
                 {(data?.available_blocks ?? blocks.map((block) => block.block_id)).map((id) => (
                   <option key={id} value={String(id)}>Block {id}</option>
                 ))}
+              </select>
+            </label>
+            <label>
+              Worker
+              <select value="" disabled>
+                <option value="">Unavailable — no worker link in harvest records</option>
               </select>
             </label>
             <label>
