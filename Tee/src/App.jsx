@@ -20,6 +20,7 @@ import StateAnalytics from "./analytics/stateAnalytics.jsx";
 import YieldProductivity from "./analytics/YieldProductivity.jsx";
 import InventoryConsumptionAnalytics from "./analytics/InventoryConsumptionAnalytics.jsx";
 import WorkerPerformance from "./analytics/WorkerPerformance.jsx";
+import BlockHealth from "./analytics/BlockHealth.jsx";
 import BlockManagement from "./worker_block/block_management.jsx";
 import BlockDetail from "./worker_block/block_detail.jsx";
 import TaskManagement from "./worker_block/task_management.jsx";
@@ -74,6 +75,7 @@ const PAGE_ROUTE_MAP = {
   yieldProductivity: "/yield-productivity",
   inventoryAnalytics: "/inventory-analytics",
   workerPerformance: "/worker-performance",
+  blockHealth: "/block-health",
   StateAnalytics: "/analytics",
   BlockManagement: "/blocks",
   BlockDetail: "/blocks/detail",
@@ -398,6 +400,14 @@ function App() {
         element={
           <RequireAuth allowedRoles={OPERATIONS_ROLES}>
             <WorkerPerformance onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/block-health"
+        element={
+          <RequireAuth allowedRoles={OPERATIONS_ROLES}>
+            <BlockHealth onNavigate={handleNavigate} />
           </RequireAuth>
         }
       />
