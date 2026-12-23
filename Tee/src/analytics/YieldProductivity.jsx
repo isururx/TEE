@@ -33,24 +33,60 @@ function Metric({ label, value, hint }) {
 }
 
 function TrendChart({ title, points }) {
-  const maximum = Math.max(0, ...points.map((point) => point.harvested_quantity_kg));
+  const width = 600;
+  const height = 190;
+  const padding = { top: 16, right: 18, bottom: 34, left: 54 };
+  const values = points.map((point) => Number(point.harvested_quantity_kg) || 0);
+  const maximum = Math.max(1, ...values);
+  const plotWidth = width - padding.left - padding.right;
+  const plotHeight = height - padding.top - padding.bottom;
+  const coordinates = points.map((point, index) => ({
+    x: padding.left + (points.length < 2 ? plotWidth / 2 : (index / (points.length - 1)) * plotWidth),
+    y: padding.top + plotHeight - ((Number(point.harvested_quantity_kg) || 0) / maximum) * plotHeight,
+    label: point.period,
+    value: Number(point.harvested_quantity_kg) || 0,
+  }));
+  const linePoints = coordinates.map((point) => `${point.x},${point.y}`).join(" ");
+  const labelIndexes = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
+
   return (
     <section className="yield-panel">
       <h2>{title}</h2>
       {!points.length ? (
         <p className="yield-muted">No harvest records are available for this period.</p>
       ) : (
-        <div className="yield-trend-list">
-          {points.map((point) => (
-            <div className="yield-trend-row" key={point.period}>
-              <span>{point.period}</span>
-              <div className="yield-track" title={quantity(point.harvested_quantity_kg)}>
-                <div className="yield-fill" style={{ width: `${maximum ? (point.harvested_quantity_kg / maximum) * 100 : 0}%` }} />
-              </div>
-              <strong>{quantity(point.harvested_quantity_kg)}</strong>
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="yield-line-chart">
+            <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${title} line chart`}>
+              {[0, 0.5, 1].map((fraction) => {
+                const y = padding.top + plotHeight * fraction;
+                return (
+                  <g key={fraction}>
+                    <line x1={padding.left} y1={y} x2={width - padding.right} y2={y} className="yield-chart-gridline" />
+                    <text x={padding.left - 8} y={y + 4} textAnchor="end" className="yield-chart-axis-label">
+                      {number(maximum * (1 - fraction))}
+                    </text>
+                  </g>
+                );
+              })}
+              {points.length > 1 && <polyline points={linePoints} className="yield-chart-line" />}
+              {coordinates.map((point) => (
+                <circle key={point.label} cx={point.x} cy={point.y} r="3.5" className="yield-chart-point">
+                  <title>{`${point.label}: ${quantity(point.value)}`}</title>
+                </circle>
+              ))}
+              {labelIndexes.map((index) => {
+                const point = coordinates[index];
+                return (
+                  <text key={point.label} x={point.x} y={height - 8} textAnchor="middle" className="yield-chart-axis-label">
+                    {point.label}
+                  </text>
+                );
+              })}
+            </svg>
+          </div>
+          <p className="yield-muted">Each point represents recorded harvest for that period.</p>
+        </>
       )}
     </section>
   );
@@ -125,8 +161,8 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
               Plantation block
               <select value={blockId} onChange={(event) => setBlockId(event.target.value)}>
                 <option value="">All authorised blocks</option>
-                {blocks.map((block) => (
-                  <option key={block.block_id} value={String(block.block_id)}>Block {block.block_id}</option>
+                {(data?.available_blocks ?? blocks.map((block) => block.block_id)).map((id) => (
+                  <option key={id} value={String(id)}>Block {id}</option>
                 ))}
               </select>
             </label>
@@ -154,11 +190,12 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
                         <strong>Block {block.block_id}</strong>
                         <div className="yield-track"><div className="yield-fill" style={{ width: `${(block.harvested_quantity_kg / maxYield) * 100}%` }} /></div>
                         <span>{quantity(block.harvested_quantity_kg)}</span>
+                        <small>{block.block_area == null ? "Area not recorded" : `Area: ${number(block.block_area)} (unit not specified)`}</small>
                       </div>
                     ))}
                   </div>
                 )}
-                <p className="yield-muted">Block area is shown only as a stored value. Yield per hectare is not calculated because the database does not define the area unit.</p>
+                <p className="yield-muted">Yield per hectare is not calculated because the database does not define the block-area unit. Worker-level filtering is unavailable because harvest records do not contain a reliable worker association.</p>
               </section>
 
               <div className="yield-trend-grid">
