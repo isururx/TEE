@@ -1,19 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getInventoryConsumptionAnalytics } from "../services/inventoryAnalyticsApi.js";
 import "./inventoryAnalytics.css";
-
-function dateText(value) {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  const end = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-  const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - 29);
-  const format = (item) => item.toISOString().slice(0, 10);
-  return value === "start" ? format(start) : format(end);
-}
 
 function getPresetRange(preset) {
   const today = new Date();
