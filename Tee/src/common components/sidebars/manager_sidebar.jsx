@@ -30,6 +30,7 @@ export default function ManagerSidebar({
         { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
         { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
         { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
+        { key: "blockHealth", label: "Block Health Overview", icon: Map },
       ],
     },
     {
