@@ -25,6 +25,7 @@ export default function ManagerSidebar({
       items: [
         { key: "dashboard", label: "Manager Dashboard", icon: LayoutDashboard },
         { key: "analytics", label: "State Analytics", icon: BarChart3 },
+        { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
       ],
     },
     {
