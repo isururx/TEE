@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getPresetDateRange,
   identifyDatePreset,
@@ -27,6 +27,10 @@ export default function GlobalDateRange({
   const selectedPreset = useMemo(() => identifyDatePreset(value), [value]);
   const [preset, setPreset] = useState(selectedPreset);
   const valid = isValidGlobalDateRange(value);
+
+  useEffect(() => {
+    setPreset(selectedPreset);
+  }, [selectedPreset]);
 
   function changePreset(next) {
     setPreset(next);
