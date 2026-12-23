@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   BarChart3,
   PackageSearch,
+  ClipboardList,
   CheckSquare,
   Clock,
   Map,
@@ -29,6 +30,7 @@ export default function SupervisorSidebar({
       items: [
         { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
         { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
+        { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
       ],
     },
     {
