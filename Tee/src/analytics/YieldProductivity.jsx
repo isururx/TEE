@@ -3,6 +3,8 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getYieldProductivityReport } from "../services/yieldAnalyticsApi.js";
+import GlobalDateRange from "./GlobalDateRange.jsx";
+import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./yieldProductivity.css";
 
 function toInputDate(value) {
@@ -94,8 +96,8 @@ function TrendChart({ title, points }) {
 }
 
 export default function YieldProductivity({ onNavigate = () => {} }) {
-  const [draftFilters, setDraftFilters] = useState(defaultRange);
-  const [appliedFilters, setAppliedFilters] = useState(defaultRange);
+  const [draftFilters, setDraftFilters] = useState(getInitialGlobalDateRange);
+  const [appliedFilters, setAppliedFilters] = useState(getInitialGlobalDateRange);
   const [blockId, setBlockId] = useState("");
   const [harvestPeriod, setHarvestPeriod] = useState("daily");
   const [data, setData] = useState(null);
@@ -104,6 +106,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    saveGlobalDateRange(appliedFilters);
     let active = true;
     async function load() {
       setLoading(true);
@@ -149,20 +152,18 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
             <p>Review recorded tea harvest quantities and compare plantation block output.</p>
           </header>
 
-          <form className="yield-filters" onSubmit={(event) => {
-            event.preventDefault();
-            setAppliedFilters({ ...draftFilters, blockId });
-          }}>
-            <label>
-              Start date
-              <input type="date" value={draftFilters.startDate} max={draftFilters.endDate || undefined}
-                onChange={(event) => setDraftFilters((current) => ({ ...current, startDate: event.target.value }))} />
-            </label>
-            <label>
-              End date
-              <input type="date" value={draftFilters.endDate} min={draftFilters.startDate || undefined}
-                onChange={(event) => setDraftFilters((current) => ({ ...current, endDate: event.target.value }))} />
-            </label>
+          <GlobalDateRange
+            value={draftFilters}
+            onChange={setDraftFilters}
+            onApply={() => setAppliedFilters({ ...draftFilters, blockId })}
+            onClear={() => {
+              const defaults = getInitialGlobalDateRange();
+              setDraftFilters(defaults);
+              setAppliedFilters({ ...defaults, blockId });
+            }}
+            loading={loading}
+          />
+          <div className="yield-filters-secondary">
             <label>
               Plantation block
               <select value={blockId} onChange={(event) => setBlockId(event.target.value)}>
@@ -186,8 +187,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
                 <option value="monthly">Monthly</option>
               </select>
             </label>
-            <button type="submit">Apply filters</button>
-          </form>
+          </div>
 
           {error && <div className="yield-error" role="alert">{error}</div>}
           {loading ? (
