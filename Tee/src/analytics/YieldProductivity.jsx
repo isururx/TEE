@@ -194,6 +194,11 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
             <div className="yield-panel" aria-busy="true">Loading yield reports…</div>
           ) : data ? (
             <>
+              {data.invalid_quantity_records_count > 0 && (
+                <div className="yield-error" role="status">
+                  {data.invalid_quantity_records_count} harvest record(s) with missing, negative, or invalid quantities were excluded from this period's calculations.
+                </div>
+              )}
               <div className="yield-metrics">
                 <Metric label="Total harvested" value={quantity(data.total_harvested_quantity_kg)} hint="Recorded harvest quantity" />
                 <Metric label="Previous period" value={quantity(data.previous_period.previous_quantity_kg)} hint="Equivalent preceding date range" />
