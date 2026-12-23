@@ -98,3 +98,26 @@ export async function getInventoryConsumptionAnalytics(filters = {}) {
   }
   return validateInventoryAnalytics(data);
 }
+
+
+export async function getInventoryItems() {
+  const response = await authFetch(`${API_BASE_URL}/api/inventory`, {
+    headers: { Accept: "application/json" },
+  });
+  const data = await response.json().catch(() => []);
+  if (!response.ok || !Array.isArray(data)) {
+    throw new Error("Unable to load inventory item filter options.");
+  }
+  return data.filter((item) => Number.isInteger(item.id) && typeof item.name === "string");
+}
+
+export async function getInventorySuppliers() {
+  const response = await authFetch(`${API_BASE_URL}/api/suppliers`, {
+    headers: { Accept: "application/json" },
+  });
+  const data = await response.json().catch(() => []);
+  if (!response.ok || !Array.isArray(data)) {
+    throw new Error("Unable to load supplier filter options.");
+  }
+  return data.filter((supplier) => Number.isInteger(supplier.id) && typeof supplier.name === "string");
+}
