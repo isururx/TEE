@@ -95,6 +95,7 @@ function TrendChart({ title, points }) {
 export default function YieldProductivity({ onNavigate = () => {} }) {
   const [dates, setDates] = useState(defaultRange);
   const [blockId, setBlockId] = useState("");
+  const [harvestPeriod, setHarvestPeriod] = useState("daily");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -139,7 +140,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
     <div className="yield-page-shell">
       <Header />
       <div className="yield-page-layout">
-        <RoleSidebar activeItem="analytics" onNavigate={onNavigate} />
+        <RoleSidebar activeItem="yieldProductivity" onNavigate={onNavigate} />
         <main className="yield-page">
           <header className="yield-heading">
             <h1>Yield &amp; Productivity Reports</h1>
@@ -164,6 +165,14 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
                 {(data?.available_blocks ?? blocks.map((block) => block.block_id)).map((id) => (
                   <option key={id} value={String(id)}>Block {id}</option>
                 ))}
+              </select>
+            </label>
+            <label>
+              Harvest period
+              <select value={harvestPeriod} onChange={(event) => setHarvestPeriod(event.target.value)}>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
               </select>
             </label>
             <button type="submit">Apply filters</button>
@@ -199,9 +208,10 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
               </section>
 
               <div className="yield-trend-grid">
-                <TrendChart title="Daily harvest trend" points={data.daily_trend} />
-                <TrendChart title="Weekly harvest trend" points={data.weekly_trend} />
-                <TrendChart title="Monthly harvest trend" points={data.monthly_trend} />
+                <TrendChart
+                  title={`${harvestPeriod[0].toUpperCase()}${harvestPeriod.slice(1)} harvest trend`}
+                  points={data[`${harvestPeriod}_trend`] ?? []}
+                />
               </div>
 
               <section className="yield-panel">
