@@ -1,6 +1,7 @@
 import React from "react";
 import {
   LayoutDashboard,
+  BarChart3,
   CheckSquare,
   Clock,
   Map,
@@ -20,6 +21,12 @@ export default function SupervisorSidebar({
       label: "Overview",
       items: [
         { key: "dashboard", label: "Supervisor Dashboard", icon: LayoutDashboard },
+      ],
+    },
+    {
+      label: "Reports",
+      items: [
+        { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
       ],
     },
     {
