@@ -10,6 +10,44 @@ function buildQuery(filters = {}) {
   return params.toString();
 }
 
+function validateYieldReport(data) {
+  const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("The yield report response is invalid.");
+  }
+  if (
+    !data.period ||
+    typeof data.period.start_date !== "string" ||
+    typeof data.period.end_date !== "string" ||
+    !isFiniteNumber(data.total_harvested_quantity_kg) ||
+    !data.previous_period ||
+    !isFiniteNumber(data.previous_period.previous_quantity_kg) ||
+    !Array.isArray(data.block_yields) ||
+    !Array.isArray(data.available_blocks) ||
+    !Array.isArray(data.daily_trend) ||
+    !Array.isArray(data.weekly_trend) ||
+    !Array.isArray(data.monthly_trend) ||
+    typeof data.worker_productivity_note !== "string"
+  ) {
+    throw new Error("The yield report response is missing required fields.");
+  }
+
+  const validBlockRows = data.block_yields.every((row) =>
+    Number.isInteger(row.block_id) &&
+    isFiniteNumber(row.harvested_quantity_kg) &&
+    (row.block_area === null || row.block_area === undefined || isFiniteNumber(row.block_area))
+  );
+  const validTrendRows = ["daily_trend", "weekly_trend", "monthly_trend"].every((key) =>
+    data[key].every((row) =>
+      typeof row.period === "string" && isFiniteNumber(row.harvested_quantity_kg)
+    )
+  );
+  if (!validBlockRows || !validTrendRows) {
+    throw new Error("The yield report contains invalid chart data.");
+  }
+  return data;
+}
+
 export async function getYieldProductivityReport(filters = {}) {
   const query = buildQuery(filters);
   const response = await authFetch(
