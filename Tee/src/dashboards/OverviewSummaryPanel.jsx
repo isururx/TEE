@@ -79,10 +79,10 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     saveGlobalDateRange(appliedDateRange);
   }, [appliedDateRange]);
   const periodLength = useMemo(() => {
-    const start = new Date(dateRange.start_date + "T00:00:00Z");
-    const end = new Date(dateRange.end_date + "T00:00:00Z");
+    const start = new Date(appliedDateRange.start_date + "T00:00:00Z");
+    const end = new Date(appliedDateRange.end_date + "T00:00:00Z");
     return Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start ? 0 : Math.floor((end.getTime() - start.getTime()) / 86400000) + 1;
-  }, [dateRange]);
+  }, [appliedDateRange]);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -93,7 +93,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     setError("");
     try {
       if (!dateRange.start_date || !dateRange.end_date || dateRange.start_date > dateRange.end_date) throw new Error("Please select a valid date range. The start date must be on or before the end date.");
-      const query = new URLSearchParams(dateRange);
+      const query = new URLSearchParams(appliedDateRange);
       if (selectedBlockId) query.set("block_id", selectedBlockId);
       const response = await authFetch(`${API_BASE_URL}/api/analytics/overview?${query.toString()}`, { signal });
       const result = await response.json().catch(() => ({}));
@@ -108,7 +108,7 @@ export default function OverviewSummaryPanel({ onNavigate = () => {} }) {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, [dateRange, selectedBlockId]);
+  }, [appliedDateRange, selectedBlockId]);
 
   useEffect(() => {
     const controller = new AbortController();
