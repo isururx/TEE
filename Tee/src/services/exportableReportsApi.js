@@ -28,8 +28,13 @@ export async function downloadAnalyticsReport(filters = {}) {
   const disposition = response.headers.get("Content-Disposition") || "";
   const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
   const fallbackExtension = filters.export_format === "pdf" ? "pdf" : "xlsx";
+  const reportName = String(filters.report_type || "analytics").replace(/[^a-z0-9_-]/gi, "_");
+  const fallbackFilename =
+    filters.start_date && filters.end_date
+      ? `tee_${reportName}_report_${filters.start_date}_${filters.end_date}.${fallbackExtension}`
+      : `tee_${reportName}_report_rolling-30-days.${fallbackExtension}`;
   return {
     blob,
-    filename: filenameMatch?.[1] || `tee-analytics-report.${fallbackExtension}`,
+    filename: filenameMatch?.[1] || fallbackFilename,
   };
 }
