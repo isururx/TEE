@@ -27,6 +27,7 @@ export default function AdminSidebar({
       items: [
         { key: "dashboard", label: "Admin Dashboard", icon: LayoutDashboard },
         { key: "analytics", label: "State Analytics", icon: BarChart3 },
+        { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
         { key: "activityLogs", label: "Activity Logs", icon: Activity },
       ],
     },
