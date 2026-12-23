@@ -112,12 +112,12 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
       setLoading(true);
       setError("");
       try {
-        if (!appliedFilters.startDate || !appliedFilters.endDate || appliedFilters.startDate > appliedFilters.endDate) {
+        if (!appliedFilters.start_date || !appliedFilters.end_date || appliedFilters.start_date > appliedFilters.end_date) {
           throw new Error("Start date must be on or before end date.");
         }
         const result = await getYieldProductivityReport({
-          start_date: appliedFilters.startDate,
-          end_date: appliedFilters.endDate,
+          start_date: appliedFilters.start_date,
+          end_date: appliedFilters.end_date,
           ...(appliedFilters.blockId ? { block_id: appliedFilters.blockId } : {}),
         });
         if (active) setData(result);
