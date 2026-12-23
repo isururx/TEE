@@ -76,6 +76,16 @@ function validateInventoryAnalytics(data) {
   validateItemRows(data.overview.most_consumed_items);
   validateItemRows(data.consumption_by_item);
   validateCategoryRows(data.consumption_by_category);
+  if (
+    !Array.isArray(data.available_items) ||
+    !data.available_items.every((item) => Number.isInteger(item.item_id) && typeof item.item_name === "string") ||
+    !Array.isArray(data.available_categories) ||
+    !data.available_categories.every((category) => typeof category === "string") ||
+    !Array.isArray(data.available_suppliers) ||
+    !data.available_suppliers.every((supplier) => Number.isInteger(supplier.supplier_id) && typeof supplier.supplier_name === "string")
+  ) {
+    throw new Error("The inventory report contains invalid filter options.");
+  }
   if (!Array.isArray(data.data_quality_notes) || !data.data_quality_notes.every((note) => typeof note === "string")) {
     throw new Error("The inventory report contains invalid data quality notes.");
   }
