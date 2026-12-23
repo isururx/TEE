@@ -22,7 +22,7 @@ export async function getPlantationBlockHealth(blockId = "") {
     !data ||
     !Array.isArray(data.blocks) ||
     !Number.isInteger(data.total_blocks) ||
-    !Number.isInteger(data.total_unassigned_workers) ||
+    !(data.total_unassigned_workers === null || Number.isInteger(data.total_unassigned_workers)) ||
     !Array.isArray(data.health_status_rules) ||
     !Array.isArray(data.data_quality_notes)
   ) {
