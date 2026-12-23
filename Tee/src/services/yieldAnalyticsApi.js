@@ -33,7 +33,10 @@ function validateYieldReport(data) {
     !Array.isArray(data.daily_trend) ||
     !Array.isArray(data.weekly_trend) ||
     !Array.isArray(data.monthly_trend) ||
-    typeof data.worker_productivity_note !== "string"
+    typeof data.worker_productivity_available !== "boolean" ||
+    typeof data.worker_productivity_note !== "string" ||
+    !data.filters || typeof data.filters !== "object" || Array.isArray(data.filters) ||
+    !data.available_blocks.every(Number.isInteger)
   ) {
     throw new Error("The yield report response is missing required fields.");
   }
@@ -42,14 +45,21 @@ function validateYieldReport(data) {
     Number.isInteger(row.block_id) &&
     isFiniteNumber(row.harvested_quantity_kg) &&
     (row.block_area === null || row.block_area === undefined || isFiniteNumber(row.block_area)) &&
+    (row.area_unit === null || row.area_unit === undefined || typeof row.area_unit === "string") &&
     (row.yield_per_hectare === null || row.yield_per_hectare === undefined || isFiniteNumber(row.yield_per_hectare))
+  );
+  const validInsights = ["highest_producing_block", "lowest_producing_block"].every((key) =>
+    data[key] === null || (
+      data[key] && Number.isInteger(data[key].block_id) &&
+      isFiniteNumber(data[key].harvested_quantity_kg)
+    )
   );
   const validTrendRows = ["daily_trend", "weekly_trend", "monthly_trend"].every((key) =>
     data[key].every((row) =>
       typeof row.period === "string" && isFiniteNumber(row.harvested_quantity_kg)
     )
   );
-  if (!validBlockRows || !validTrendRows) {
+  if (!validBlockRows || !validTrendRows || !validInsights) {
     throw new Error("The yield report contains invalid chart data.");
   }
   return data;
