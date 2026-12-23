@@ -74,6 +74,19 @@ function validateInventoryAnalytics(data) {
   validateItemRows(data.overview.most_consumed_items);
   validateItemRows(data.consumption_by_item);
   validateCategoryRows(data.consumption_by_category);
+  if (!Array.isArray(data.data_quality_notes) || !data.data_quality_notes.every((note) => typeof note === "string")) {
+    throw new Error("The inventory report contains invalid data quality notes.");
+  }
+  if (!Array.isArray(data.recent_movements) || !data.recent_movements.every((row) =>
+    row && Number.isInteger(row.movement_id) && Number.isInteger(row.item_id) &&
+    typeof row.item_name === "string" && ["IN", "OUT"].includes(row.movement_type) &&
+    isNumber(row.quantity) && typeof row.unit === "string" &&
+    typeof row.timestamp === "string" &&
+    (row.purpose === null || typeof row.purpose === "string") &&
+    (row.recorded_by_name === null || typeof row.recorded_by_name === "string")
+  )) {
+    throw new Error("The inventory report contains invalid recent movement data.");
+  }
 
   if (!data.trends || typeof data.trends !== "object") {
     throw new Error("The inventory report is missing trend data.");
