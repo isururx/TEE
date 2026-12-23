@@ -16,6 +16,7 @@ import {
   Settings,
   Shield,
   Leaf,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export default function AdminSidebar({
@@ -33,6 +34,7 @@ export default function AdminSidebar({
         { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
         { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
         { key: "blockHealth", label: "Block Health Overview", icon: Map },
+        { key: "exportReports", label: "Exportable Reports", icon: FileSpreadsheet },
         { key: "activityLogs", label: "Activity Logs", icon: Activity },
       ],
     },
