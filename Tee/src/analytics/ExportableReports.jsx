@@ -5,7 +5,7 @@ import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { downloadAnalyticsReport } from "../services/exportableReportsApi.js";
 import GlobalDateRange from "./GlobalDateRange.jsx";
-import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
+import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./exportableReports.css";
 
 const REPORT_OPTIONS = [
@@ -164,7 +164,7 @@ export default function ExportableReports({ onNavigate = () => {} }) {
               value={dates}
               onChange={setDates}
               onApply={() => saveGlobalDateRange(dates)}
-              onClear={() => setDates(getInitialGlobalDateRange())}
+              onClear={() => { const defaults = getPresetDateRange("last30"); setDates(defaults); saveGlobalDateRange(defaults); }}
               loading={loading}
             />
 
