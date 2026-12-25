@@ -3,30 +3,6 @@ import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import GlobalDateRange from "../analytics/GlobalDateRange.jsx";
 import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "../analytics/globalDateRange.js";
 
-function formatUtcDate(value) {
-  const year = value.getUTCFullYear();
-  const month = String(value.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(value.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function getDateRange(days) {
-  const end = new Date();
-  const utcEnd = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()));
-  const start = new Date(utcEnd);
-  start.setUTCDate(start.getUTCDate() - (days - 1));
-  return { start_date: formatUtcDate(start), end_date: formatUtcDate(utcEnd) };
-}
-
-function getCurrentWeekRange() {
-  const now = new Date();
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const start = new Date(end);
-  const daysSinceMonday = (start.getUTCDay() + 6) % 7;
-  start.setUTCDate(start.getUTCDate() - daysSinceMonday);
-  return { start_date: formatUtcDate(start), end_date: formatUtcDate(end) };
-}
-
 const number = (value) => new Intl.NumberFormat().format(Number(value) || 0);
 
 function isFiniteNumber(value) {
