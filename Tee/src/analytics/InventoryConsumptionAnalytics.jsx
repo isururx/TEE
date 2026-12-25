@@ -4,7 +4,7 @@ import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getInventoryConsumptionAnalytics } from "../services/inventoryAnalyticsApi.js";
 import GlobalDateRange from "./GlobalDateRange.jsx";
-import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
+import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./inventoryAnalytics.css";
 
 function getPresetRange(preset) {
@@ -190,7 +190,7 @@ export default function InventoryAnalytics({ onNavigate = () => {} }) {
   };
 
   const clearFilters = () => {
-    const defaults = getInitialGlobalDateRange();
+    const defaults = getPresetDateRange("last30");
     setDates(defaults);
     setFilters({ category: "", item_id: "", movement_type: "", supplier_id: "" });
     setApplied(defaults);
