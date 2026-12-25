@@ -2,39 +2,40 @@ const STORAGE_KEY = "tee.module04.analytics.dateRange";
 
 function formatDate(value) {
   return [
-    value.getUTCFullYear(),
-    String(value.getUTCMonth() + 1).padStart(2, "0"),
-    String(value.getUTCDate()).padStart(2, "0"),
+    value.getFullYear(),
+    String(value.getMonth() + 1).padStart(2, "0"),
+    String(value.getDate()).padStart(2, "0"),
   ].join("-");
 }
 
 export function getPresetDateRange(preset, reference = new Date()) {
-  const today = new Date(Date.UTC(
-    reference.getUTCFullYear(),
-    reference.getUTCMonth(),
-    reference.getUTCDate(),
-  ));
+  // Use the user's local calendar date so presets match date-input values.
+  const today = new Date(
+    reference.getFullYear(),
+    reference.getMonth(),
+    reference.getDate(),
+  );
   const start = new Date(today);
   const end = new Date(today);
 
   switch (preset) {
     case "yesterday":
-      start.setUTCDate(start.getUTCDate() - 1);
-      end.setUTCDate(end.getUTCDate() - 1);
+      start.setDate(start.getUTCDate() - 1);
+      end.setDate(end.getUTCDate() - 1);
       break;
     case "last7":
-      start.setUTCDate(start.getUTCDate() - 6);
+      start.setDate(start.getUTCDate() - 6);
       break;
     case "last30":
-      start.setUTCDate(start.getUTCDate() - 29);
+      start.setDate(start.getUTCDate() - 29);
       break;
     case "thisMonth":
-      start.setUTCDate(1);
+      start.setDate(1);
       break;
     case "previousMonth":
-      start.setUTCDate(1);
-      start.setUTCMonth(start.getUTCMonth() - 1);
-      end.setUTCDate(0);
+      start.setDate(1);
+      start.setMonth(start.getUTCMonth() - 1);
+      end.setDate(0);
       break;
     case "today":
     default:
