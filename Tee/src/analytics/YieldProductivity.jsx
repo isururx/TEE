@@ -4,7 +4,7 @@ import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getYieldProductivityReport } from "../services/yieldAnalyticsApi.js";
 import GlobalDateRange from "./GlobalDateRange.jsx";
-import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
+import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./yieldProductivity.css";
 
 function toInputDate(value) {
@@ -157,7 +157,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
             onChange={setDraftFilters}
             onApply={() => setAppliedFilters({ ...draftFilters, blockId })}
             onClear={() => {
-              const defaults = getInitialGlobalDateRange();
+              const defaults = getPresetDateRange("last30");
               setDraftFilters(defaults);
               setAppliedFilters({ ...defaults, blockId });
             }}
