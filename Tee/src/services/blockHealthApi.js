@@ -1,5 +1,62 @@
 import { API_BASE_URL, authFetch } from "./authFetch.js";
 
+function isDateString(value) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(year, month - 1, day);
+  return parsed.getFullYear() === year &&
+    parsed.getMonth() === month - 1 &&
+    parsed.getDate() === day;
+}
+
+function isDetection(value) {
+  return Boolean(
+    value &&
+    Number.isInteger(value.detection_id) &&
+    typeof value.disease_name === "string" &&
+    typeof value.detected_at === "string" &&
+    Number.isFinite(Date.parse(value.detected_at)) &&
+    Number.isFinite(value.confidence_score) &&
+    typeof value.is_healthy === "boolean"
+  );
+}
+
+function isBlockHealthItem(block) {
+  return Boolean(
+    block &&
+    Number.isInteger(block.block_id) &&
+    Number.isFinite(block.area) &&
+    typeof block.supervisor_name === "string" &&
+    typeof block.health_status === "string" &&
+    typeof block.health_status_reason === "string" &&
+    Number.isInteger(block.recent_detection_count) &&
+    Number.isInteger(block.selected_detection_count) &&
+    (block.latest_detection === null || isDetection(block.latest_detection)) &&
+    Array.isArray(block.recent_detections) &&
+    block.recent_detections.every(isDetection) &&
+    block.worker_coverage &&
+    Number.isInteger(block.worker_coverage.total_assigned_workers) &&
+    Number.isInteger(block.worker_coverage.active_assigned_workers) &&
+    typeof block.worker_coverage.low_coverage === "boolean" &&
+    Number.isInteger(block.worker_coverage.threshold) &&
+    Array.isArray(block.recent_harvests) &&
+    block.recent_harvests.every((record) =>
+      record &&
+      Number.isInteger(record.record_id) &&
+      typeof record.harvest_date === "string" &&
+      (record.quantity_kg === null || Number.isFinite(record.quantity_kg))
+    ) &&
+    Array.isArray(block.recent_activities) &&
+    block.recent_activities.every((activity) =>
+      activity &&
+      Number.isInteger(activity.activity_id) &&
+      typeof activity.title === "string" &&
+      (activity.timestamp === null || activity.timestamp === undefined ||
+        (typeof activity.timestamp === "string" && Number.isFinite(Date.parse(activity.timestamp))))
+    )
+  );
+}
+
 export async function getPlantationBlockHealth(filters = {}) {
   const params = new URLSearchParams();
   const { block_id: blockId, start_date: startDate, end_date: endDate } = filters;
@@ -24,12 +81,17 @@ export async function getPlantationBlockHealth(filters = {}) {
   if (
     !data ||
     !Array.isArray(data.blocks) ||
-    typeof data.selected_date_start !== "string" ||
-    typeof data.selected_date_end !== "string" ||
+    !data.blocks.every(isBlockHealthItem) ||
+    !isDateString(data.selected_date_start) ||
+    !isDateString(data.selected_date_end) ||
+    data.selected_date_start > data.selected_date_end ||
     !Number.isInteger(data.total_blocks) ||
+    data.total_blocks !== data.blocks.length ||
     !(data.total_unassigned_workers === null || Number.isInteger(data.total_unassigned_workers)) ||
     !Array.isArray(data.health_status_rules) ||
-    !Array.isArray(data.data_quality_notes)
+    !data.health_status_rules.every((rule) => typeof rule === "string") ||
+    !Array.isArray(data.data_quality_notes) ||
+    !data.data_quality_notes.every((note) => typeof note === "string")
   ) {
     throw new Error("The plantation block health response is invalid.");
   }
