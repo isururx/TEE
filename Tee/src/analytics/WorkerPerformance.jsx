@@ -4,7 +4,7 @@ import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getWorkerPerformanceAnalytics } from "../services/workerPerformanceApi.js";
 import GlobalDateRange from "./GlobalDateRange.jsx";
-import { getInitialGlobalDateRange, saveGlobalDateRange } from "./globalDateRange.js";
+import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./workerPerformance.css";
 
 function formatNumber(value) {
@@ -144,11 +144,12 @@ export default function WorkerPerformance({ onNavigate = () => {} }) {
   };
 
   const clearFilters = () => {
-    setDates(defaults);
+    const resetRange = getPresetDateRange("last30");
+    setDates(resetRange);
     setWorkerId("");
     setBlockId("");
     setSupervisorId("");
-    setApplied(defaults);
+    setApplied(resetRange);
   };
 
   const rows = data?.worker_performance ?? [];
