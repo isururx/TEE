@@ -80,14 +80,27 @@ export async function getPlantationBlockHealth(filters = {}) {
   }
   if (
     !data ||
-    !Array.isArray(data.blocks) ||
-    !data.blocks.every(isBlockHealthItem) ||
+    typeof data.generated_at !== "string" ||
+    !Number.isFinite(Date.parse(data.generated_at)) ||
+    !Number.isInteger(data.lookback_days) ||
+    data.lookback_days <= 0 ||
+    !isDateString(data.detection_window_start) ||
+    !isDateString(data.detection_window_end) ||
+    data.detection_window_start > data.detection_window_end ||
     !isDateString(data.selected_date_start) ||
     !isDateString(data.selected_date_end) ||
     data.selected_date_start > data.selected_date_end ||
+    data.map_type !== "non_geographic_block_overview" ||
+    typeof data.geographic_map_available !== "boolean" ||
+    typeof data.geographic_map_note !== "string" ||
+    !Number.isInteger(data.low_worker_coverage_threshold) ||
+    data.low_worker_coverage_threshold <= 0 ||
+    !Array.isArray(data.blocks) ||
+    !data.blocks.every(isBlockHealthItem) ||
     !Number.isInteger(data.total_blocks) ||
     data.total_blocks !== data.blocks.length ||
-    !(data.total_unassigned_workers === null || Number.isInteger(data.total_unassigned_workers)) ||
+    !(data.total_unassigned_workers === null ||
+      (Number.isInteger(data.total_unassigned_workers) && data.total_unassigned_workers >= 0)) ||
     !Array.isArray(data.health_status_rules) ||
     !data.health_status_rules.every((rule) => typeof rule === "string") ||
     !Array.isArray(data.data_quality_notes) ||
