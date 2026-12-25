@@ -20,21 +20,21 @@ export function getPresetDateRange(preset, reference = new Date()) {
 
   switch (preset) {
     case "yesterday":
-      start.setDate(start.getUTCDate() - 1);
-      end.setDate(end.getUTCDate() - 1);
+      start.setDate(start.getDate() - 1);
+      end.setDate(end.getDate() - 1);
       break;
     case "last7":
-      start.setDate(start.getUTCDate() - 6);
+      start.setDate(start.getDate() - 6);
       break;
     case "last30":
-      start.setDate(start.getUTCDate() - 29);
+      start.setDate(start.getDate() - 29);
       break;
     case "thisMonth":
       start.setDate(1);
       break;
     case "previousMonth":
       start.setDate(1);
-      start.setMonth(start.getUTCMonth() - 1);
+      start.setMonth(start.getMonth() - 1);
       end.setDate(0);
       break;
     case "today":
@@ -49,8 +49,11 @@ export function isValidGlobalDateRange(range) {
   if (!range || typeof range.start_date !== "string" || typeof range.end_date !== "string") return false;
   const validDate = (value) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const parsed = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(parsed.getTime()) && formatDate(parsed) === value;
+    const [year, month, day] = value.split("-").map(Number);
+    const parsed = new Date(year, month - 1, day);
+    return parsed.getFullYear() === year &&
+      parsed.getMonth() === month - 1 &&
+      parsed.getDate() === day;
   };
   return validDate(range.start_date) && validDate(range.end_date) && range.start_date <= range.end_date;
 }
