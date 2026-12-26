@@ -22,8 +22,11 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
   const [toastMessage, setToastMessage] = useState("");
   const [metricsData, setMetricsData] = useState({
     active_users: "—",
+    total_users: "—",
     estate_managers: "—",
     supervisors: "—",
+    field_workers: "—",
+    pending_approvals: "—",
     total_blocks: "—",
   });
   const [recentLogs, setRecentLogs] = useState([]);
@@ -44,8 +47,11 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
         if (active) {
           setMetricsData({
             active_users: data.active_users ?? 0,
+            total_users: data.total_users ?? 0,
             estate_managers: data.estate_managers ?? 0,
             supervisors: data.supervisors ?? 0,
+            field_workers: data.field_workers ?? 0,
+            pending_approvals: data.pending_approvals ?? 0,
             total_blocks: data.total_blocks ?? 0,
           });
           setRecentLogs(Array.isArray(data.recent_logs) ? data.recent_logs : []);
@@ -62,10 +68,57 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
     };
   }, []);
 
+  const pendingCount = Number(metricsData.pending_approvals) || 0;
   const systemMetrics = [
-    { label: "Active Users", value: String(metricsData.active_users), icon: Users, color: "var(--color-primary)", change: "Live DB count" },
-    { label: "Estate Managers", value: String(metricsData.estate_managers), icon: ShieldCheck, color: "#2563EB", change: "Active" },
-    { label: "Supervisors", value: String(metricsData.supervisors), icon: Map, color: "#D97706", change: `${metricsData.total_blocks} blocks` },
+    {
+      label: "Active Users",
+      value: String(metricsData.active_users),
+      icon: Users,
+      color: "#1B5E20",
+      iconBg: "#E8F5E9",
+      change: "Live DB count",
+    },
+    {
+      label: "Total Users",
+      value: String(metricsData.total_users),
+      icon: CheckCircle2,
+      color: "#0F766E",
+      iconBg: "#CCFBF1",
+      change: "All registered accounts",
+    },
+    {
+      label: "Estate Managers",
+      value: String(metricsData.estate_managers),
+      icon: ShieldCheck,
+      color: "#2563EB",
+      iconBg: "#DBEAFE",
+      change: "Active managers",
+    },
+    {
+      label: "Supervisors",
+      value: String(metricsData.supervisors),
+      icon: Map,
+      color: "#D97706",
+      iconBg: "#FEF3C7",
+      change: `${metricsData.total_blocks} plantation blocks`,
+    },
+    {
+      label: "Field Workers",
+      value: String(metricsData.field_workers),
+      icon: Activity,
+      color: "#16A34A",
+      iconBg: "#DCFCE7",
+      change: "Active field staff",
+    },
+    {
+      label: "Pending Approvals",
+      value: String(metricsData.pending_approvals),
+      icon: AlertTriangle,
+      color: pendingCount > 0 ? "#DC2626" : "#6B7280",
+      iconBg: pendingCount > 0 ? "#FEE2E2" : "#F3F4F6",
+      change: pendingCount > 0 ? "Requires admin review" : "All caught up",
+      highlight: pendingCount > 0,
+    },
   ];
 
   return (
