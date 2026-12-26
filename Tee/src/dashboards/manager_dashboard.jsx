@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
-import OverviewSummaryPanel from "./OverviewSummaryPanel.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
@@ -235,8 +234,6 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
         <RoleSidebar activeItem="dashboard" role="manager" onNavigate={onNavigate} />
         <main style={{ flex: 1, width: "100%", minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
             <div style={{ width: "100%", maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
-            <OverviewSummaryPanel onNavigate={onNavigate} />
-              
               {/* Toast Notification Feedback */}
               {toastMessage && (
                 <div
