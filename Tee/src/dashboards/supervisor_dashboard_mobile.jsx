@@ -24,6 +24,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
+import { getStoredUsername } from "../services/userSession.js";
 
 /**
  * SupervisorDashboardMobile Component
@@ -33,6 +34,7 @@ import { API_BASE_URL, authFetch } from "../services/authFetch.js";
  * Perfectly aligned with the structure and styling of Manager Dashboard Mobile.
  */
 export default function SupervisorDashboardMobile({ onNavigate = () => {} }) {
+  const [username] = useState(getStoredUsername);
   const [activeModal, setActiveModal] = useState(null); // null | 'newWorker' | 'assignWorker' | 'manageSuppliers'
   const [toastMessage, setToastMessage] = useState("");
   const [activeMobileTab, setActiveMobileTab] = useState("dashboard"); // 'dashboard' | 'detection' | 'tasks' | 'settings'
@@ -195,8 +197,8 @@ export default function SupervisorDashboardMobile({ onNavigate = () => {} }) {
             </h1>
             <span className="badge-info" style={{ fontSize: "10px" }}>Mobile Edition</span>
           </div>
-          <p style={{ fontSize: "var(--fs-xs)", color: "#374151", margin: "0 0 10px 0" }}>
-            Direct Field Operations & Worker Supervision
+          <p style={{ fontSize: "var(--fs-xs)", fontWeight: "var(--fw-medium)", color: "#1B5E20", margin: "0 0 10px 0" }}>
+            Welcome, {username}!
           </p>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "#111827" }}>

@@ -3,6 +3,7 @@ import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
+import { getStoredUsername } from "../services/userSession.js";
 import {
   Camera,
   Package,
@@ -35,6 +36,7 @@ import {
  * design system rules, and UI conventions of Manager Dashboard.
  */
 export default function SupervisorDashboard({ onNavigate = () => {} }) {
+  const [username] = useState(getStoredUsername);
   // Modal and live backend state.
   const [activeModal, setActiveModal] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
@@ -216,11 +218,12 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                 <p
                   style={{
                     fontSize: "var(--fs-sm)",
-                    color: "#374151",
+                    fontWeight: "var(--fw-medium)",
+                    color: "#1B5E20",
                     margin: "4px 0 0 0",
                   }}
                 >
-                  Direct Field Supervision, Worker Attendance, Daily Task Allocation & Inventory Watch
+                  Welcome, {username}!
                 </p>
               </div>
               <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
