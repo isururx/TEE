@@ -3,6 +3,7 @@ import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
+import { getStoredUsername } from "../services/userSession.js";
 import {
   Camera,
   Package,
@@ -35,6 +36,7 @@ import {
  * design system rules, and light theme guidelines.
  */
 export default function ManagerDashboard({ onNavigate = () => {} }) {
+  const [username] = useState(getStoredUsername);
   // Modal state management for interactive action buttons
   const [activeModal, setActiveModal] = useState(null); // null | 'newWorker' | 'assignSupervisor' | 'assignWorker' | 'clearHistory' | 'manageSuppliers'
 
@@ -287,11 +289,12 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                   <p
                     style={{
                       fontSize: "var(--fs-sm)",
-                      color: "#374151",
+                      fontWeight: "var(--fw-medium)",
+                      color: "#1B5E20",
                       margin: "4px 0 0 0",
                     }}
                   >
-                    Estate Operations, Resource Allocation & AI Health Monitoring Overview
+                    Welcome, {username}!
                   </p>
                 </div>
                 <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
