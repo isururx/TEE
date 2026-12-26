@@ -193,27 +193,74 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: "var(--space-4)",
+                gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+                gap: "var(--space-3)",
                 marginBottom: "var(--space-6)",
               }}
             >
               {systemMetrics.map((m, i) => {
                 const Icon = m.icon;
                 return (
-                  <div key={i} className="card" style={{ padding: "var(--space-5)" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-3)" }}>
-                      <span style={{ fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)", fontWeight: 600, textTransform: "uppercase" }}>
+                  <div
+                    key={i}
+                    className="card"
+                    style={{
+                      padding: "16px",
+                      borderRadius: "12px",
+                      borderTop: `3px solid ${m.color}`,
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                      minWidth: 0,
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          color: "var(--color-text-secondary)",
+                          fontWeight: 600,
+                          textTransform: "uppercase",
+                          letterSpacing: "0.03em",
+                          lineHeight: 1.25,
+                        }}
+                      >
                         {m.label}
                       </span>
-                      <div style={{ width: 36, height: 36, borderRadius: "8px", background: "var(--color-bg-secondary)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <Icon size={18} color={m.color} />
+                      <div
+                        style={{
+                          width: 32,
+                          height: 32,
+                          borderRadius: "8px",
+                          background: m.iconBg,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Icon size={16} color={m.color} />
                       </div>
                     </div>
-                    <div style={{ fontSize: "var(--fs-3xl)", fontWeight: 700, color: "var(--color-text-primary)", marginBottom: "4px" }}>
+                    <div
+                      style={{
+                        fontSize: "var(--fs-2xl)",
+                        fontWeight: 700,
+                        color: "var(--color-text-primary)",
+                        lineHeight: 1.15,
+                        fontVariantNumeric: "tabular-nums",
+                      }}
+                    >
                       {m.value}
                     </div>
-                    <div style={{ fontSize: "var(--fs-xs)", color: "var(--color-success)" }}>
+                    <div
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: m.highlight ? 600 : 500,
+                        color: m.highlight ? "#DC2626" : "var(--color-text-secondary)",
+                      }}
+                    >
                       {m.change}
                     </div>
                   </div>
