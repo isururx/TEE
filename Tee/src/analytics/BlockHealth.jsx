@@ -233,10 +233,22 @@ export default function BlockHealth({ onNavigate = () => {} }) {
           <header className="block-health-heading">
             <div>
               <h1>Plantation Block Health Overview</h1>
-              <p>Interactive estate block overview based on registered records and disease detections.</p>
+              <p>Health status uses the rolling 30-day window. The selected date range filters historical detection details only.</p>
             </div>
             <button type="button" onClick={() => setReloadKey((key) => key + 1)}>Refresh data</button>
           </header>
+
+          <GlobalDateRange
+            value={dateRange}
+            onChange={setDateRange}
+            onApply={() => setAppliedRange(dateRange)}
+            onClear={() => {
+              const defaults = getPresetDateRange("last30");
+              setDateRange(defaults);
+              setAppliedRange(defaults);
+            }}
+            loading={loading}
+          />
 
           {data && (
             <>

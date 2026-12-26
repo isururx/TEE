@@ -3,6 +3,8 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { getYieldProductivityReport } from "../services/yieldAnalyticsApi.js";
+import GlobalDateRange from "./GlobalDateRange.jsx";
+import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./yieldProductivity.css";
 
 function toInputDate(value) {
@@ -94,8 +96,8 @@ function TrendChart({ title, points }) {
 }
 
 export default function YieldProductivity({ onNavigate = () => {} }) {
-  const [draftFilters, setDraftFilters] = useState(defaultRange);
-  const [appliedFilters, setAppliedFilters] = useState(defaultRange);
+  const [draftFilters, setDraftFilters] = useState(getInitialGlobalDateRange);
+  const [appliedFilters, setAppliedFilters] = useState(getInitialGlobalDateRange);
   const [blockId, setBlockId] = useState("");
   const [harvestPeriod, setHarvestPeriod] = useState("daily");
   const [data, setData] = useState(null);
@@ -104,17 +106,18 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    saveGlobalDateRange(appliedFilters);
     let active = true;
     async function load() {
       setLoading(true);
       setError("");
       try {
-        if (!appliedFilters.startDate || !appliedFilters.endDate || appliedFilters.startDate > appliedFilters.endDate) {
+        if (!appliedFilters.start_date || !appliedFilters.end_date || appliedFilters.start_date > appliedFilters.end_date) {
           throw new Error("Start date must be on or before end date.");
         }
         const result = await getYieldProductivityReport({
-          start_date: appliedFilters.startDate,
-          end_date: appliedFilters.endDate,
+          start_date: appliedFilters.start_date,
+          end_date: appliedFilters.end_date,
           ...(appliedFilters.blockId ? { block_id: appliedFilters.blockId } : {}),
         });
         if (active) setData(result);
@@ -149,20 +152,18 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
             <p>Review recorded tea harvest quantities and compare plantation block output.</p>
           </header>
 
-          <form className="yield-filters" onSubmit={(event) => {
-            event.preventDefault();
-            setAppliedFilters({ ...draftFilters, blockId });
-          }}>
-            <label>
-              Start date
-              <input type="date" value={draftFilters.startDate} max={draftFilters.endDate || undefined}
-                onChange={(event) => setDraftFilters((current) => ({ ...current, startDate: event.target.value }))} />
-            </label>
-            <label>
-              End date
-              <input type="date" value={draftFilters.endDate} min={draftFilters.startDate || undefined}
-                onChange={(event) => setDraftFilters((current) => ({ ...current, endDate: event.target.value }))} />
-            </label>
+          <GlobalDateRange
+            value={draftFilters}
+            onChange={setDraftFilters}
+            onApply={() => setAppliedFilters({ ...draftFilters, blockId })}
+            onClear={() => {
+              const defaults = getPresetDateRange("last30");
+              setDraftFilters(defaults);
+              setAppliedFilters({ ...defaults, blockId });
+            }}
+            loading={loading}
+          />
+          <div className="yield-filters-secondary">
             <label>
               Plantation block
               <select value={blockId} onChange={(event) => setBlockId(event.target.value)}>
@@ -186,26 +187,24 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
                 <option value="monthly">Monthly</option>
               </select>
             </label>
-            <button type="submit">Apply filters</button>
-          </form>
+          </div>
 
           {error && <div className="yield-error" role="alert">{error}</div>}
           {loading ? (
             <div className="yield-panel" aria-busy="true">Loading yield reports…</div>
           ) : data ? (
             <>
+              {data.invalid_quantity_records_count > 0 && (
+                <div className="yield-error" role="status">
+                  {data.invalid_quantity_records_count} harvest record(s) with missing, negative, or invalid quantities were excluded from this period's calculations.
+                </div>
+              )}
               <div className="yield-metrics">
                 <Metric label="Total harvested" value={quantity(data.total_harvested_quantity_kg)} hint="Recorded harvest quantity" />
                 <Metric label="Previous period" value={quantity(data.previous_period.previous_quantity_kg)} hint="Equivalent preceding date range" />
                 <Metric label="Period change" value={change == null ? "N/A" : `${change > 0 ? "+" : ""}${change}%`} hint="Compared with previous period" />
                 <Metric label="Blocks with harvest" value={blocks.filter((block) => block.harvested_quantity_kg > 0).length} hint="Blocks with recorded output" />
               </div>
-
-              {data.invalid_quantity_records_count > 0 && (
-                <div className="yield-error" role="status">
-                  {data.invalid_quantity_records_count} harvest record(s) with missing or negative quantities were excluded from these calculations.
-                </div>
-              )}
 
               <section className="yield-panel">
                 <h2>Yield by plantation block</h2>
@@ -217,14 +216,14 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
                         <div className="yield-track"><div className="yield-fill" style={{ width: `${(block.harvested_quantity_kg / maxYield) * 100}%` }} /></div>
                         <span>{quantity(block.harvested_quantity_kg)}</span>
                         <small>
-                          {block.block_area == null ? "Area not recorded" : `Area: ${number(block.block_area)} ha`}
-                          {block.yield_per_hectare == null ? " · Yield/ha unavailable" : ` · Yield: ${number(block.yield_per_hectare)} kg/ha`}
+                          {block.block_area == null ? "Area not recorded" : `Area: ${number(block.block_area)} (unit not confirmed)`}
+                          {block.yield_per_hectare == null ? " · Yield per hectare unavailable" : ` · Yield: ${number(block.yield_per_hectare)} kg/ha`}
                         </small>
                       </div>
                     ))}
                   </div>
                 )}
-                <p className="yield-muted">Yield per hectare is calculated using the existing block-area convention (hectares). Worker-level filtering is unavailable because harvest records do not contain a reliable worker association.</p>
+                <p className="yield-muted">Yield per hectare is unavailable until the plantation block area unit is confirmed. Worker-level filtering is unavailable because harvest records do not contain a reliable worker association.</p>
               </section>
 
               <div className="yield-trend-grid">
@@ -237,7 +236,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
               <section className="yield-panel">
                 <h2>Productivity insights</h2>
                 <p>Highest producing block: {data.highest_producing_block ? `Block ${data.highest_producing_block.block_id} (${quantity(data.highest_producing_block.harvested_quantity_kg)})` : "No recorded harvest."}</p>
-                <p>Lowest producing block with recorded harvest: {data.lowest_producing_block ? `Block ${data.lowest_producing_block.block_id} (${quantity(data.lowest_producing_block.harvested_quantity_kg)})` : "No recorded harvest."}</p>
+                <p>Lowest producing block: {data.lowest_producing_block ? `Block ${data.lowest_producing_block.block_id} (${quantity(data.lowest_producing_block.harvested_quantity_kg)})` : "No recorded harvest."}</p>
                 <p className="yield-muted">{data.worker_productivity_note}</p>
               </section>
             </>
