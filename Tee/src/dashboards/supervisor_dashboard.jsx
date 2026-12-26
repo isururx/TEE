@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import OverviewSummaryPanel from "./OverviewSummaryPanel.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
   Camera,
   Package,
@@ -35,79 +36,108 @@ import {
  * design system rules, and UI conventions of Manager Dashboard.
  */
 export default function SupervisorDashboard({ onNavigate = () => {} }) {
-  // Modal state management
-  const [activeModal, setActiveModal] = useState(null); // null | 'newWorker' | 'assignWorker' | 'manageSuppliers'
-
-  // Toast / notification feedback state
+  // Modal and live backend state.
+  const [activeModal, setActiveModal] = useState(null);
   const [toastMessage, setToastMessage] = useState("");
-
-  // Do not display placeholder records as live estate data.
   const [workers, setWorkers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [lowStockItems, setLowStockItems] = useState([]);
   const [assignedTasks, setAssignedTasks] = useState([]);
-
-  // Form states for modals
+  const [loadError, setLoadError] = useState("");
   const [newWorkerData, setNewWorkerData] = useState({ name: "", role: "Field Worker", block: "Block A01" });
   const [newSupplierData, setNewSupplierData] = useState({ name: "", category: "", contact: "" });
-  const [taskData, setTaskData] = useState({ title: "", assignee: "", priority: "Medium" });
+  const [taskData, setTaskData] = useState({ title: "", assignee: "", priority: "MEDIUM" });
 
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(""), 3500);
   };
 
-  // Handlers
-  const handleAddWorker = (e) => {
-    e.preventDefault();
-    if (!newWorkerData.name) return;
-    const newW = {
-      id: `W00${workers.length + 1}`,
-      name: newWorkerData.name,
-      role: newWorkerData.role,
-      block: newWorkerData.block,
-      status: "Active",
-    };
-    setWorkers([...workers, newW]);
-    setNewWorkerData({ name: "", role: "Field Worker", block: "Block A01" });
+  const loadDashboard = useCallback(async () => {
+    setLoadError("");
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/dashboard/operations`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Unable to load supervisor dashboard data.");
+      setWorkers(Array.isArray(data.workers) ? data.workers : []);
+      setSuppliers(Array.isArray(data.suppliers) ? data.suppliers : []);
+      setLowStockItems(Array.isArray(data.low_stock_items) ? data.low_stock_items : []);
+      setAssignedTasks(Array.isArray(data.assigned_tasks) ? data.assigned_tasks : []);
+    } catch (error) {
+      setLoadError(error.message || "Unable to load supervisor dashboard data.");
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
+
+  // Worker registration requires more fields than this dashboard's quick form collects.
+  // Route to the full worker-management form instead of creating a fake local record.
+  const handleAddWorker = (event) => {
+    event.preventDefault();
     setActiveModal(null);
-    showToast(`Successfully registered new worker: ${newW.name}`);
+    onNavigate("workers");
   };
 
-  const handleAddSupplier = (e) => {
-    e.preventDefault();
-    if (!newSupplierData.name) return;
-    const newSup = {
-      id: `SUP-0${suppliers.length + 1}`,
-      name: newSupplierData.name,
-      category: newSupplierData.category || "General Supplies",
-      contact: newSupplierData.contact || "N/A",
-    };
-    setSuppliers([...suppliers, newSup]);
-    setNewSupplierData({ name: "", category: "", contact: "" });
-    showToast(`Added supplier: ${newSup.name}`);
+  const handleAddSupplier = async (event) => {
+    event.preventDefault();
+    if (!newSupplierData.name.trim()) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/dashboard/suppliers`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newSupplierData.name.trim(),
+          category: newSupplierData.category.trim() || "General Supplies",
+          contact: newSupplierData.contact.trim() || "N/A",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to add supplier.");
+      setSuppliers((previous) => [...previous, data]);
+      setNewSupplierData({ name: "", category: "", contact: "" });
+      showToast(`Added supplier: ${data.name}`);
+    } catch (error) {
+      showToast(error.message || "Failed to add supplier.");
+    }
   };
 
-  const handleRemoveSupplier = (id) => {
-    setSuppliers(suppliers.filter((s) => s.id !== id));
-    showToast("Supplier removed successfully");
+  const handleRemoveSupplier = async (id) => {
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/dashboard/suppliers/${id}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to remove supplier.");
+      setSuppliers((previous) => previous.filter((supplier) => supplier.id !== id));
+      showToast("Supplier removed successfully");
+    } catch (error) {
+      showToast(error.message || "Failed to remove supplier.");
+    }
   };
 
-  const handleAssignTask = (e) => {
-    e.preventDefault();
-    if (!taskData.title || !taskData.assignee) return;
-    const newTask = {
-      id: `TSK-${201 + assignedTasks.length}`,
-      title: taskData.title,
-      assignee: taskData.assignee,
-      role: "Worker",
-      progress: 0,
-      priority: taskData.priority,
-    };
-    setAssignedTasks([newTask, ...assignedTasks]);
-    setTaskData({ title: "", assignee: "", priority: "Medium" });
-    setActiveModal(null);
-    showToast(`Task "${newTask.title}" assigned to ${newTask.assignee}`);
+  const handleAssignTask = async (event) => {
+    event.preventDefault();
+    if (!taskData.title.trim()) return;
+    const workerId = taskData.assignee ? Number(String(taskData.assignee).replace(/[^0-9]/g, "")) : null;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/tasks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          description: taskData.title.trim(),
+          worker_ids: workerId ? [workerId] : [],
+          priority: taskData.priority.toUpperCase(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to assign task.");
+      setTaskData({ title: "", assignee: "", priority: "MEDIUM" });
+      setActiveModal(null);
+      showToast(`Task "${data.description}" assigned successfully`);
+      loadDashboard();
+    } catch (error) {
+      showToast(error.message || "Failed to assign task.");
+    }
   };
 
   // Shortcuts items configuration matching wireframe
@@ -134,6 +164,12 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
         <main style={{ flex: 1, minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
           <div style={{ maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
             <OverviewSummaryPanel onNavigate={onNavigate} />
+            {loadError && (
+              <div className="alert alert-warning" role="alert" style={{ marginBottom: "var(--space-4)" }}>
+                <span>{loadError}</span>
+                <button type="button" className="btn-secondary" onClick={loadDashboard}>Retry</button>
+              </div>
+            )}
             
             {/* Toast Notification Feedback */}
             {toastMessage && (
@@ -777,7 +813,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                 >
                   <option value="">Select Personnel</option>
                   {workers.map((w) => (
-                    <option key={w.id} value={w.name}>
+                    <option key={w.id} value={w.raw_id ?? String(w.id).replace(/\D/g, "")}>
                       {w.name} ({w.block})
                     </option>
                   ))}
@@ -790,7 +826,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                   value={taskData.priority}
                   onChange={(e) => setTaskData({ ...taskData, priority: e.target.value })}
                 >
-                  <option value="High">High</option>
+                  <option value="CRITICAL">High</option>
                   <option value="Medium">Medium</option>
                   <option value="Low">Low</option>
                 </select>
