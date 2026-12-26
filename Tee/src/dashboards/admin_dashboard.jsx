@@ -336,25 +336,57 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
               </div>
 
               {/* Quick Navigation Cards */}
-              <div className="card" style={{ padding: "var(--space-6)" }}>
-                <h3 style={{ margin: "0 0 var(--space-4) 0", fontSize: "var(--fs-lg)", fontWeight: 600 }}>Admin Quick Tools</h3>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
-                  <button className="btn btn-secondary" onClick={() => onNavigate("analytics")} style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px", height: "auto" }}>
-                    <BarChart3 size={20} color="var(--color-primary)" />
-                    <span style={{ fontWeight: 600 }}>State Analytics</span>
-                  </button>
-                  <button className="btn btn-secondary" onClick={() => onNavigate("BlockManagement")} style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px", height: "auto" }}>
-                    <Map size={20} color="#2563EB" />
-                    <span style={{ fontWeight: 600 }}>Block Management</span>
-                  </button>
-                  <button className="btn btn-secondary" onClick={() => onNavigate("inventory")} style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px", height: "auto" }}>
-                    <Package size={20} color="#D97706" />
-                    <span style={{ fontWeight: 600 }}>Inventory Overview</span>
-                  </button>
-                  <button className="btn btn-secondary" onClick={() => onNavigate("adminProfile")} style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "8px", height: "auto" }}>
-                    <Users size={20} color="#7C3AED" />
-                    <span style={{ fontWeight: 600 }}>Admin Profile</span>
-                  </button>
+              <div className="card" style={{ padding: "var(--space-6)", borderRadius: "12px" }}>
+                <div style={{ marginBottom: "var(--space-4)" }}>
+                  <h3 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: 600 }}>Admin Quick Tools</h3>
+                  <p style={{ margin: "2px 0 0 0", fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)" }}>
+                    Quick access to core admin modules
+                  </p>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+                  {[
+                    { route: "analytics", label: "State Analytics", desc: "Estate overview & trends", icon: BarChart3, color: "#1B5E20", bg: "#E8F5E9" },
+                    { route: "BlockManagement", label: "Block Management", desc: "Manage plantation blocks", icon: Map, color: "#2563EB", bg: "#DBEAFE" },
+                    { route: "inventory", label: "Inventory Overview", desc: "Stock levels & suppliers", icon: Package, color: "#D97706", bg: "#FEF3C7" },
+                    { route: "users", label: "User Management", desc: "Accounts & role approvals", icon: Users, color: "#7C3AED", bg: "#EDE9FE" },
+                  ].map((tool) => {
+                    const ToolIcon = tool.icon;
+                    return (
+                      <button
+                        key={tool.route}
+                        className="btn btn-secondary"
+                        onClick={() => onNavigate(tool.route)}
+                        style={{
+                          padding: "16px",
+                          borderRadius: "10px",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "flex-start",
+                          gap: "10px",
+                          height: "auto",
+                          textAlign: "left",
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 36,
+                            height: 36,
+                            borderRadius: "9px",
+                            background: tool.bg,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}
+                        >
+                          <ToolIcon size={18} color={tool.color} />
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 600, fontSize: "var(--fs-sm)", color: "var(--color-text-primary)" }}>{tool.label}</div>
+                          <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", fontWeight: 400, marginTop: "2px" }}>{tool.desc}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
