@@ -3,6 +3,7 @@ import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
+import { getStoredUsername } from "../services/userSession.js";
 import {
   Users,
   ShieldCheck,
@@ -11,13 +12,13 @@ import {
   Package,
   TrendingUp,
   AlertTriangle,
-  UserPlus,
   BarChart3,
   Calendar,
   CheckCircle2,
 } from "lucide-react";
 
-export default function AdminDashboard({ onNavigate = () => {} }) {
+export default function AdminDashboard({ onNavigate = () => { } }) {
+  const [username] = useState(getStoredUsername);
   const [toastMessage, setToastMessage] = useState("");
   const [metricsData, setMetricsData] = useState({
     active_users: "—",
@@ -105,27 +106,28 @@ export default function AdminDashboard({ onNavigate = () => {} }) {
                     margin: 0,
                   }}
                 >
-                  Admin Control Center
+                  Admin Dashboard
                 </h1>
                 <p
                   style={{
                     fontSize: "var(--fs-sm)",
-                    color: "#374151",
+                    fontWeight: "var(--fw-medium)",
+                    color: "#1B5E20",
                     margin: "4px 0 0 0",
                   }}
                 >
-                  System Administration, User Access Control & Plantation System Monitoring
+                  Welcome, {username}!
                 </p>
               </div>
               <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
-                <button
-                  className="btn btn-primary"
-                  onClick={() => onNavigate("users")}
-                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
-                >
-                  <UserPlus size={16} />
-                  <span>Manage Users</span>
-                </button>
+                <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
+                  <ShieldCheck size={14} color="var(--color-primary)" />
+                  <span>System administration</span>
+                </div>
+                <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
+                  <Calendar size={14} color="#374151" />
+                  <span>{new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}</span>
+                </div>
               </div>
             </div>
 
