@@ -118,7 +118,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
   const handleAssignTask = async (event) => {
     event.preventDefault();
     if (!taskData.title.trim()) return;
-    const workerId = taskData.assignee ? Number(String(taskData.assignee).replace(/\\D/g, "")) : null;
+    const workerId = taskData.assignee ? Number(String(taskData.assignee).replace(/[^0-9]/g, "")) : null;
     try {
       const res = await authFetch(`${API_BASE_URL}/api/tasks`, {
         method: "POST",
