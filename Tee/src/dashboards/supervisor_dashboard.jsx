@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
+import OverviewSummaryPanel from "./OverviewSummaryPanel.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import {
   Camera,
@@ -40,31 +41,11 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
   // Toast / notification feedback state
   const [toastMessage, setToastMessage] = useState("");
 
-  // Sample State Data
-  const [workers, setWorkers] = useState([
-    { id: "W001", name: "Sunil Shantha", role: "Field Worker", block: "Block A01", status: "Active" },
-    { id: "W002", name: "Nimal Siripala", role: "Sprayer Specialist", block: "Block A02", status: "Active" },
-    { id: "W003", name: "Saman Kumara", role: "Field Worker", block: "Block B01", status: "Active" },
-    { id: "W004", name: "Chandana Silva", role: "Field Worker", block: "Block A01", status: "On Leave" },
-  ]);
-
-  const [suppliers, setSuppliers] = useState([
-    { id: "SUP-01", name: "AgroChem Lanka Ltd", category: "Fungicides & Pesticides", contact: "+94 77 123 4567" },
-    { id: "SUP-02", name: "GreenCare Fertilizer Corp", category: "NPK & Organic Fertilizers", contact: "+94 71 987 6543" },
-    { id: "SUP-03", name: "Ceylon Estate Supplies", category: "Harvesting Tools & Gear", contact: "+94 81 222 3344" },
-  ]);
-
-  const [lowStockItems, setLowStockItems] = useState([
-    { id: 1, item: "Copper Fungicide 50WP", quantity: "3.5 L", threshold: "10 L", level: "Critical", statusClass: "badge-danger" },
-    { id: 2, item: "NPK 15-15-15 Fertilizer", quantity: "14 bags", threshold: "30 bags", level: "Warning", statusClass: "badge-warning" },
-    { id: 3, item: "Pruning Shears (Heavy Duty)", quantity: "3 units", threshold: "8 units", level: "Warning", statusClass: "badge-warning" },
-  ]);
-
-  const [assignedTasks, setAssignedTasks] = useState([
-    { id: "TSK-201", title: "Block A01 Morning Leaf Plucking", assignee: "Sunil Shantha", role: "Worker", progress: 85, priority: "High" },
-    { id: "TSK-202", title: "Block A02 Blister Blight Spraying", assignee: "Nimal Siripala", role: "Worker", progress: 60, priority: "High" },
-    { id: "TSK-203", title: "Drainage Channel Inspection", assignee: "Saman Kumara", role: "Worker", progress: 40, priority: "Medium" },
-  ]);
+  // Do not display placeholder records as live estate data.
+  const [workers, setWorkers] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [lowStockItems, setLowStockItems] = useState([]);
+  const [assignedTasks, setAssignedTasks] = useState([]);
 
   // Form states for modals
   const [newWorkerData, setNewWorkerData] = useState({ name: "", role: "Field Worker", block: "Block A01" });
@@ -135,7 +116,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
     { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockItems.length} Low` },
     { id: "analytics", label: "State Analytics", icon: BarChart3, color: "#7C3AED", badge: "Live" },
     { id: "tasks", label: "Task Management", icon: CheckSquare, color: "#D97706", badge: `${assignedTasks.length} Active` },
-    { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: "96% Today" },
+    { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: "Attendance" },
   ];
 
   return (
@@ -144,7 +125,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
       <Header
         title="Supervisor Dashboard"
         crumbs={[{ label: "Home", href: "#" }, { label: "Dashboard", href: "#" }]}
-        user={{ name: "Kamal Perera", role: "Field Supervisor", initials: "KP" }}
+        user={{ name: "Supervisor", role: "Field Supervisor", initials: "FS" }}
       />
 
       {/* Main Layout Body */}
@@ -152,6 +133,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
         <RoleSidebar activeItem="dashboard" role="supervisor" onNavigate={onNavigate} />
         <main style={{ flex: 1, minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
           <div style={{ maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
+            <OverviewSummaryPanel onNavigate={onNavigate} />
             
             {/* Toast Notification Feedback */}
             {toastMessage && (
@@ -210,7 +192,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
               <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
                 <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                   <ShieldCheck size={14} color="var(--color-primary)" />
-                  <span>System Status: <strong>Optimal</strong></span>
+                  <span>Supervisor access</span>
                 </div>
                 <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                   <Calendar size={14} color="#374151" />

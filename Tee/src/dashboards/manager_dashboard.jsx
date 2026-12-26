@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
+import OverviewSummaryPanel from "./OverviewSummaryPanel.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import {
@@ -226,7 +227,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
       <Header
         title="Manager Dashboard"
         crumbs={[{ label: "Home", href: "#" }, { label: "Dashboard", href: "#" }]}
-        user={{ name: "Hasanth J", role: "Estate Manager", initials: "HJ" }}
+        user={{ name: "Estate Manager", role: "Estate Manager", initials: "EM" }}
       />
 
       {/* Main Layout Body */}
@@ -234,6 +235,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
         <RoleSidebar activeItem="dashboard" role="manager" onNavigate={onNavigate} />
         <main style={{ flex: 1, width: "100%", minWidth: 0, padding: "var(--space-6) var(--space-8)" }}>
             <div style={{ width: "100%", maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
+            <OverviewSummaryPanel onNavigate={onNavigate} />
               
               {/* Toast Notification Feedback */}
               {toastMessage && (
@@ -298,7 +300,7 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
                 <div className="flex-center gap-md" style={{ flexWrap: "wrap" }}>
                   <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                     <ShieldCheck size={14} color="var(--color-primary)" />
-                    <span>System Status: <strong>Optimal</strong></span>
+                    <span>Estate operations</span>
                   </div>
                   <div className="status-chip" style={{ background: "#F1F9F1", borderColor: "#C8E6C9", color: "#111827", padding: "6px 12px" }}>
                     <Calendar size={14} color="#374151" />

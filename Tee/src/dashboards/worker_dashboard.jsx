@@ -42,54 +42,29 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const fileInputRef = useRef(null);
 
-  // Worker Profile & Shift State
+  // Start empty; populate only from the authenticated worker session and API.
   const [workerInfo, setWorkerInfo] = useState({
-    name: "Sunil Shantha",
-    workerId: "W-104",
+    name: "",
+    workerId: "",
     id: null,
-    nic: "198912345678",
-    dob: "1989-05-14",
-    phone: "+94 71 234 5678",
-    email: "sunil.estate@teafarm.lk",
-    address: "Block A Quarters #14, East Ridge Estate",
-    assignedBlock: "Block A-04 (East Ridge)",
-    supervisor: "Kamal Perera",
-    supervisorPhone: "+94 77 123 4567",
-    shiftTime: "07:00 AM - 03:30 PM",
-    clockInTime: "07:15 AM",
-    status: "On Duty",
-    joinedDate: "15 Jan 2021",
-    tenure: "3 Years",
-    designation: "Field Worker / Senior Tea Harvester",
+    nic: "",
+    dob: "",
+    phone: "",
+    email: "",
+    address: "",
+    assignedBlock: "",
+    supervisor: "",
+    supervisorPhone: "",
+    shiftTime: "",
+    clockInTime: "",
+    status: "",
+    joinedDate: "",
+    tenure: "",
+    designation: "Field Worker",
   });
 
-  // Worker Tasks Checklist State
-  const [tasks, setTasks] = useState([
-    {
-      id: 1,
-      title: "Harvest Tea Leaves - Sector 4",
-      time: "07:30 AM - 11:30 AM",
-      completed: true,
-      status: "COMPLETED",
-      priority: "HIGH",
-    },
-    {
-      id: 2,
-      title: "Leaf Disease Visual Inspection",
-      time: "11:45 AM - 01:00 PM",
-      completed: false,
-      status: "IN PROGRESS",
-      priority: "MEDIUM",
-    },
-    {
-      id: 3,
-      title: "Weed Clearing - Drain Border B",
-      time: "01:30 PM - 03:00 PM",
-      completed: false,
-      status: "QUEUED",
-      priority: "LOW",
-    },
-  ]);
+  // No sample tasks are presented as assigned tasks.
+  const [tasks, setTasks] = useState([]);
 
   useEffect(() => {
     if (initialModal === "profile") {
@@ -209,10 +184,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
   const handleFileScan = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    showToast("Analyzing leaf image with AI model...");
-    setTimeout(() => {
-      showToast("Scan complete! Blister Blight detected (Mild severity). Supervisor alerted.");
-    }, 1200);
+    showToast("Image selected. Open Disease Detection to submit it for analysis.");
     e.target.value = "";
   };
 
@@ -333,15 +305,15 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
           </div>
 
           <p style={{ fontSize: "var(--fs-xs)", color: "#374151", margin: "0 0 10px 0" }}>
-            Ayubowan, <strong>{workerInfo.name}</strong> ({workerInfo.workerId}) • {workerInfo.assignedBlock}
+            Ayubowan, <strong>{workerInfo.name || "Worker"}</strong> ({workerInfo.workerId || "ID unavailable"}) • {workerInfo.assignedBlock || "Block not assigned"}
           </p>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "var(--color-primary)", fontWeight: 600 }}>
-              <ShieldCheck size={12} color="var(--color-primary)" /> {workerInfo.status} (In at {workerInfo.clockInTime})
+              <ShieldCheck size={12} color="var(--color-primary)" /> {workerInfo.status || "Attendance unavailable"}{workerInfo.clockInTime ? ` (In at ${workerInfo.clockInTime})` : ""}
             </span>
             <span className="status-chip" style={{ fontSize: "10px", background: "#FFF", color: "#111827" }}>
-              <Clock size={12} /> Shift: {workerInfo.shiftTime}
+              <Clock size={12} /> Shift: {workerInfo.shiftTime || "Not available"}
             </span>
           </div>
         </div>
@@ -888,7 +860,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
                     </span>
                   </div>
                   <div style={{ fontSize: 12, opacity: 0.9, marginTop: 2 }}>
-                    {workerInfo.designation || "Field Worker / Senior Tea Harvester"}
+                    {workerInfo.designation || "Field Worker"}
                   </div>
                   <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                     <span
@@ -938,7 +910,7 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
               </div>
               <div style={{ background: "var(--color-bg)", padding: "10px 8px", borderRadius: 12, textAlign: "center" }}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: "#2563EB" }}>
-                  {workerInfo.tenure || "3 Yrs"}
+                  {workerInfo.tenure || "Not recorded"}
                 </div>
                 <div style={{ fontSize: 10, color: "var(--color-text-secondary)" }}>Experience</div>
               </div>

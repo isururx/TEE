@@ -9,11 +9,14 @@ import {
   CheckSquare,
   Clock,
   Package,
+  PackageSearch,
+  ClipboardList,
   Truck,
   Camera,
   Settings,
   Shield,
   Leaf,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export default function AdminSidebar({
@@ -27,6 +30,11 @@ export default function AdminSidebar({
       items: [
         { key: "dashboard", label: "Admin Dashboard", icon: LayoutDashboard },
         { key: "analytics", label: "State Analytics", icon: BarChart3 },
+        { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
+        { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
+        { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
+        { key: "blockHealth", label: "Block Health Overview", icon: Map },
+        { key: "exportReports", label: "Exportable Reports", icon: FileSpreadsheet },
         { key: "activityLogs", label: "Activity Logs", icon: Activity },
       ],
     },

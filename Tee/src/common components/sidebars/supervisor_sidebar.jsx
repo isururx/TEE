@@ -1,6 +1,9 @@
 import React from "react";
 import {
   LayoutDashboard,
+  BarChart3,
+  PackageSearch,
+  ClipboardList,
   CheckSquare,
   Clock,
   Map,
@@ -8,6 +11,7 @@ import {
   Camera,
   User,
   Leaf,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export default function SupervisorSidebar({
@@ -20,6 +24,16 @@ export default function SupervisorSidebar({
       label: "Overview",
       items: [
         { key: "dashboard", label: "Supervisor Dashboard", icon: LayoutDashboard },
+      ],
+    },
+    {
+      label: "Reports",
+      items: [
+        { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
+        { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
+        { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
+        { key: "blockHealth", label: "Block Health Overview", icon: Map },
+        { key: "exportReports", label: "Exportable Reports", icon: FileSpreadsheet },
       ],
     },
     {
