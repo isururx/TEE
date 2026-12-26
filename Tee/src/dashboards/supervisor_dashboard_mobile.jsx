@@ -743,7 +743,7 @@ export default function SupervisorDashboardMobile({ onNavigate = () => {} }) {
                 >
                   <option value="">Select Personnel</option>
                   {workers.map((w) => (
-                    <option key={w.id} value={w.name}>
+                    <option key={w.id} value={w.raw_id ?? String(w.id).replace(/\D/g, "")}>
                       {w.name} ({w.block})
                     </option>
                   ))}
