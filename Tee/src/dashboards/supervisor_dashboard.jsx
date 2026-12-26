@@ -826,7 +826,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                   value={taskData.priority}
                   onChange={(e) => setTaskData({ ...taskData, priority: e.target.value })}
                 >
-                  <option value="High">High</option>
+                  <option value="CRITICAL">High</option>
                   <option value="Medium">Medium</option>
                   <option value="Low">Low</option>
                 </select>
