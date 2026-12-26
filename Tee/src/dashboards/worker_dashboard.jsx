@@ -157,11 +157,26 @@ export default function WorkerDashboard({ onNavigate = () => {}, initialTab = "d
     setTimeout(() => setToastMessage(""), 3500);
   };
 
-  // Toggle task complete
-  const toggleTask = (taskId) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t))
-    );
+  // Persist assigned-task status changes instead of only changing the local checklist.
+  const toggleTask = async (taskId) => {
+    const task = tasks.find((item) => item.id === taskId);
+    if (!task || !workerInfo.id) return;
+    const nextStatus = task.completed ? "IN PROGRESS" : "FINISHED";
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/workers/${workerInfo.id}/tasks/${taskId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Unable to update task status.");
+      setTasks((prev) => prev.map((item) => item.id === taskId
+        ? { ...item, completed: data.status === "FINISHED" || data.status === "COMPLETED", status: data.status }
+        : item));
+      showToast("Task status updated.");
+    } catch (error) {
+      showToast(error.message || "Unable to update task status.");
+    }
   };
 
   // Add custom worker field note/task
