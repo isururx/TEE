@@ -35,6 +35,7 @@ import WorkerManagement from "./worker_block/worker_management.jsx";
 import WorkerMyTasks from "./worker_block/WorkerMyTasks.jsx";
 import { getStoredRole } from "./common components/sidebars/RoleSidebar.jsx";
 import { getAccessToken, loadCurrentUser, clearSession } from "./auth/authSession.js";
+import TEEAssistant from "./chatbot/TEEAssistant.jsx";
 
 const PAGE_ROUTE_MAP = {
   login: "/login",
@@ -234,6 +235,7 @@ function App() {
   const homePath = hasAuthSession() ? getRoleDashboardPath() : "/login";
 
   return (
+    <>
     <Routes>
       {/* Public Auth Routes (redirect logged-in users straight to their dashboard) */}
       <Route path="/" element={<Navigate to={homePath} replace />} />
@@ -510,6 +512,8 @@ function App() {
         element={<NotFound onNavigate={handleNavigate} isAuthenticated={hasAuthSession()} />}
       />
     </Routes>
+    <TEEAssistant />
+    </>
   );
 }
 
