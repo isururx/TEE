@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Leaf,
   User,
@@ -87,8 +87,51 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
   const [registerInfo, setRegisterInfo] = useState("");
   const [pendingRegEmail, setPendingRegEmail] = useState("");
   const [maskedRegEmail, setMaskedRegEmail] = useState("");
-  const [regOtp, setRegOtp] = useState("");
+  const [regOtp, setRegOtp] = useState(["", "", "", "", "", ""]);
+  const regOtpRefs = [useRef(null), useRef(null), useRef(null), useRef(null), useRef(null), useRef(null)];
   const [isRegistering, setIsRegistering] = useState(false);
+
+  useEffect(() => {
+    if (pendingRegEmail) {
+      regOtpRefs[0]?.current?.focus();
+    }
+  }, [pendingRegEmail]);
+
+  const handleRegOtpChange = (index, value) => {
+    if (!/^\d*$/.test(value)) return;
+    setRegisterError("");
+    const next = [...regOtp];
+    next[index] = value.length > 1 ? value.slice(-1) : value;
+    setRegOtp(next);
+    if (value && index < 5) {
+      regOtpRefs[index + 1]?.current?.focus();
+    }
+  };
+
+  const handleRegOtpKeyDown = (index, e) => {
+    if (e.key === "Backspace") {
+      if (!regOtp[index] && index > 0) {
+        regOtpRefs[index - 1]?.current?.focus();
+        const next = [...regOtp];
+        next[index - 1] = "";
+        setRegOtp(next);
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      regOtpRefs[index - 1]?.current?.focus();
+    } else if (e.key === "ArrowRight" && index < 5) {
+      regOtpRefs[index + 1]?.current?.focus();
+    }
+  };
+
+  const handleRegOtpPaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").trim();
+    if (/^\d{6}$/.test(pasted)) {
+      setRegOtp(pasted.split(""));
+      regOtpRefs[5]?.current?.focus();
+      setRegisterError("");
+    }
+  };
   const [isSubmitHovered, setIsSubmitHovered] = useState(false);
   const [isClearHovered, setIsClearHovered] = useState(false);
 
@@ -276,7 +319,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
 
       setPendingRegEmail(data.email || registerForm.email.trim().toLowerCase());
       setMaskedRegEmail(data.masked_email || registerForm.email.trim());
-      setRegOtp("");
+      setRegOtp(["", "", "", "", "", ""]);
       setRegisterInfo(
         data.message ||
           "A 6-digit verification code has been sent to your email. Enter the code to create your account."
@@ -292,7 +335,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
   const handleVerifyRegistrationOtp = async (e) => {
     e.preventDefault();
     setRegisterError("");
-    const code = regOtp.trim();
+    const code = regOtp.join("");
     if (!/^\d{6}$/.test(code)) {
       setRegisterError("Please enter the 6-digit verification code sent to your email.");
       return;
@@ -318,7 +361,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
       setRegisterForm(initialRegisterForm);
       setPendingRegEmail("");
       setMaskedRegEmail("");
-      setRegOtp("");
+      setRegOtp(["", "", "", "", "", ""]);
       setRegisterInfo("");
       setUsername(createdUsername);
       setPassword("");
@@ -351,6 +394,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
         setRegisterError(data.detail || "Unable to resend verification code.");
         return;
       }
+      setRegOtp(["", "", "", "", "", ""]);
       setRegisterInfo(data.message || "A new verification code has been sent to your email.");
     } catch {
       setRegisterError("Unable to connect to the server. Please try again.");
@@ -634,18 +678,59 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                     </div>
 
                     <div>
-                      <label style={cardLabelStyle}>6-Digit Email OTP</label>
-                      <div style={cardInputWrapStyle}>
-                        <Lock size={16} style={{ color: "#6B7280", flexShrink: 0 }} />
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          placeholder="Enter 6-digit code"
-                          value={regOtp}
-                          onChange={(e) => setRegOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                          style={{ ...cardInputStyle, letterSpacing: "0.25em", fontWeight: "var(--fw-semibold)" }}
-                        />
+                      <label style={{ ...cardLabelStyle, textAlign: "center", marginBottom: "12px" }}>6-Digit Email OTP</label>
+                      <div
+                        className="flex-center"
+                        style={{
+                          gap: "var(--space-3)",
+                          justifyContent: "center",
+                        }}
+                      >
+                        {regOtp.map((digit, idx) => (
+                          <input
+                            key={idx}
+                            ref={regOtpRefs[idx]}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={1}
+                            value={digit}
+                            onChange={(e) => handleRegOtpChange(idx, e.target.value)}
+                            onKeyDown={(e) => handleRegOtpKeyDown(idx, e)}
+                            onPaste={handleRegOtpPaste}
+                            style={{
+                              width: 48,
+                              height: 48,
+                              borderRadius: "var(--radius-full)",
+                              background: digit ? "#FFFFFF" : "#EDF7ED",
+                              border: digit ? "2px solid var(--color-primary)" : "2px solid #C8E6C9",
+                              textAlign: "center",
+                              fontSize: "var(--fs-xl)",
+                              fontWeight: "var(--fw-bold)",
+                              color: "#111827",
+                              outline: "none",
+                              transition: "all var(--transition-fast)",
+                              boxShadow: digit ? "var(--shadow-card)" : "none",
+                              cursor: "text",
+                            }}
+                            onFocus={(e) => {
+                              e.target.style.borderColor = "var(--color-primary)";
+                              e.target.style.background = "#FFFFFF";
+                              e.target.style.boxShadow = "0 0 0 3px rgba(46, 125, 50, 0.2)";
+                              e.target.style.transform = "scale(1.06)";
+                            }}
+                            onBlur={(e) => {
+                              e.target.style.transform = "scale(1)";
+                              if (!digit) {
+                                e.target.style.borderColor = "#C8E6C9";
+                                e.target.style.background = "#EDF7ED";
+                                e.target.style.boxShadow = "none";
+                              } else {
+                                e.target.style.boxShadow = "var(--shadow-card)";
+                              }
+                            }}
+                            aria-label={`Digit ${idx + 1}`}
+                          />
+                        ))}
                       </div>
                     </div>
 
@@ -671,7 +756,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                         type="button"
                         onClick={() => {
                           setPendingRegEmail("");
-                          setRegOtp("");
+                          setRegOtp(["", "", "", "", "", ""]);
                           setRegisterError("");
                           setRegisterInfo("");
                         }}
