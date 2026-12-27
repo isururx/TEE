@@ -15,6 +15,7 @@ import {
   Eye,
   EyeOff,
   Shield,
+  RotateCcw,
 } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
@@ -88,6 +89,8 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
   const [maskedRegEmail, setMaskedRegEmail] = useState("");
   const [regOtp, setRegOtp] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
+  const [isSubmitHovered, setIsSubmitHovered] = useState(false);
+  const [isClearHovered, setIsClearHovered] = useState(false);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -110,6 +113,15 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
       if (field === "password") delete next.repeatPassword;
       return next;
     });
+  };
+
+  const handleClearRegister = () => {
+    setRegisterForm(initialRegisterForm);
+    setRegisterError("");
+    setRegisterFieldErrors({});
+    setRegisterInfo("");
+    setShowRegPassword(false);
+    setShowRegRepeatPassword(false);
   };
 
   const getRegLabelStyle = () => cardLabelStyle;
@@ -884,14 +896,46 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={isRegistering}
-                    className="btn-primary"
-                    style={{ width: "100%", justifyContent: "center", marginTop: "var(--space-2)" }}
-                  >
-                    {isRegistering ? "Sending OTP..." : "Create Account"} <UserPlus size={16} />
-                  </button>
+                  <div style={{ display: "flex", gap: "var(--space-3)", marginTop: "var(--space-2)" }}>
+                    <button
+                      type="submit"
+                      disabled={isRegistering}
+                      onMouseEnter={() => setIsSubmitHovered(true)}
+                      onMouseLeave={() => setIsSubmitHovered(false)}
+                      className="btn-primary"
+                      style={{
+                        flex: 1,
+                        justifyContent: "center",
+                        cursor: isRegistering ? "not-allowed" : "pointer",
+                        transform: isSubmitHovered && !isRegistering ? "translateY(-2px)" : "translateY(0)",
+                        boxShadow: isSubmitHovered && !isRegistering ? "0 4px 12px rgba(27, 94, 32, 0.22)" : "none",
+                        transition: "all 150ms ease",
+                      }}
+                    >
+                      {isRegistering ? "Sending OTP..." : "Create Account"} <UserPlus size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isRegistering}
+                      onClick={handleClearRegister}
+                      onMouseEnter={() => setIsClearHovered(true)}
+                      onMouseLeave={() => setIsClearHovered(false)}
+                      className="btn-secondary"
+                      style={{
+                        flex: 1,
+                        justifyContent: "center",
+                        background: isClearHovered ? "#C8E6C9" : "#E8F5E9",
+                        borderColor: isClearHovered ? "#66BB6A" : "#A5D6A7",
+                        color: "#1B5E20",
+                        cursor: isRegistering ? "not-allowed" : "pointer",
+                        transform: isClearHovered && !isRegistering ? "translateY(-2px)" : "translateY(0)",
+                        boxShadow: isClearHovered && !isRegistering ? "0 4px 12px rgba(27, 94, 32, 0.16)" : "none",
+                        transition: "all 150ms ease",
+                      }}
+                    >
+                      <RotateCcw size={15} /> Clear
+                    </button>
+                  </div>
                 </form>
                 )}
               </div>
