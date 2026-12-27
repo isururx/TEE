@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowLeft, CheckCircle2, KeyRound, Leaf, Mail, ShieldCheck } from "lucide-react";
+import { CheckCircle2, KeyRound, Leaf, Mail, ShieldCheck } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
 
@@ -181,12 +181,12 @@ export default function ForgotPassword({ onNavigate = () => {} }) {
           )}
 
           {step === "complete" && (
-            <button className="btn-primary" type="button" onClick={() => onNavigate("login")} style={{ width: "100%", justifyContent: "center" }}>Back to Login <ArrowLeft size={16} /></button>
+            <button className="btn-primary" type="button" onClick={() => onNavigate("login")} style={{ width: "100%", justifyContent: "center" }}>Back to Login</button>
           )}
 
           {step !== "complete" && (
-            <button type="button" onClick={() => onNavigate("login")} className="btn-ghost" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", width: "100%", marginTop: "var(--space-4)", color: "#374151" }}>
-              <ArrowLeft size={15} /> Back to Login
+            <button type="button" onClick={() => onNavigate("login")} className="btn-ghost" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "var(--space-2)", width: "100%", marginTop: "var(--space-4)", color: "#111827", fontWeight: "var(--fw-semibold)" }}>
+              Back to Login
             </button>
           )}
           <div className="flex-center" style={{ gap: 6, marginTop: "var(--space-6)", color: "#6B7280", fontSize: "var(--fs-xs)" }}>
