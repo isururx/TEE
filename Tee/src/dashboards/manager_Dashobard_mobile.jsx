@@ -8,7 +8,6 @@ import {
   Users,
   Truck,
   FileText,
-  AlertTriangle,
   ClipboardList,
   Plus,
   Trash2,
@@ -24,6 +23,7 @@ import {
   Settings,
   ChevronRight,
 } from "lucide-react";
+import LowStockAlertsCard from "../inventory/LowStockAlertsCard.jsx";
 import { getStoredUsername } from "../services/userSession.js";
 
 /**
@@ -52,11 +52,7 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
     { id: "SUP-03", name: "Ceylon Estate Supplies", category: "Tools & Gear", contact: "+94 81 222 3344" },
   ]);
 
-  const [lowStockItems, setLowStockItems] = useState([
-    { id: 1, item: "Copper Fungicide 50WP", quantity: "4.5 L", threshold: "10 L", level: "Critical", statusClass: "badge-danger" },
-    { id: 2, item: "NPK 15-15-15 Fertilizer", quantity: "12 bags", threshold: "30 bags", level: "Warning", statusClass: "badge-warning" },
-    { id: 3, item: "Pruning Shears", quantity: "3 units", threshold: "8 units", level: "Warning", statusClass: "badge-warning" },
-  ]);
+  const [lowStockCount, setLowStockCount] = useState(0);
 
   const [assignedTasks, setAssignedTasks] = useState([
     { id: "TSK-101", title: "Sector A03 Blister Blight Spraying", assignee: "Kamal Perera", role: "Supervisor", progress: 75, priority: "High" },
@@ -136,7 +132,7 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
   // Mobile Shortcut Items
   const shortcuts = [
     { id: "detection", label: "Disease Detection", icon: Camera, color: "var(--color-primary)", badge: "AI Ready" },
-    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockItems.length} Low` },
+    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockCount} Low` },
     { id: "analytics", label: "State Analytics", icon: BarChart3, color: "#7C3AED", badge: "Live" },
     { id: "tasks", label: "Task Management", icon: CheckSquare, color: "#D97706", badge: `${assignedTasks.length} Active` },
     { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: "94%" },
@@ -502,45 +498,12 @@ export default function ManagerDashboardMobile({ onNavigate = () => {} }) {
           </div>
 
           {/* Card: Low Stocks */}
-          <div className="card">
-            <div className="flex-between" style={{ marginBottom: "var(--space-3)" }}>
-              <h3 style={{ fontSize: "var(--fs-sm)", fontWeight: "var(--fw-bold)", display: "flex", alignItems: "center", gap: 6, margin: 0 }}>
-                <AlertTriangle size={16} color="#D97706" />
-                Low Stocks
-              </h3>
-              <span className="badge-warning">{lowStockItems.length} Low</span>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-              {lowStockItems.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    padding: "8px 10px",
-                    border: "1px solid #C8E6C9",
-                    borderRadius: "var(--radius-md)",
-                    background: "#EDF7ED",
-                  }}
-                >
-                  <div className="flex-between" style={{ marginBottom: 4 }}>
-                    <strong style={{ fontSize: "11px", color: "#111827" }}>{item.item}</strong>
-                    <span className={item.statusClass} style={{ fontSize: "9px" }}>{item.level}</span>
-                  </div>
-                  <div className="flex-between" style={{ fontSize: "10px" }}>
-                    <span style={{ color: "#4B5563" }}>Stock: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong></span>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => showToast(`Restock request sent for ${item.item}`)}
-                      style={{ padding: "2px 6px", fontSize: "9px" }}
-                    >
-                      Restock
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <LowStockAlertsCard
+            compact
+            onNavigate={onNavigate}
+            onCountChange={setLowStockCount}
+            onToast={showToast}
+          />
 
           {/* Card: Assigned Tasks */}
           <div className="card">
