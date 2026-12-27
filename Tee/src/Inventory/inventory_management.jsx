@@ -1,8 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
+import InventoryItemFormModal from "./InventoryItemFormModal.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
+import {
+  getInventoryItems,
+  createInventoryItem,
+  updateInventoryItem,
+  deleteInventoryItem,
+} from "../services/inventoryService.js";
+import { getSuppliers } from "../services/supplierService.js";
 import { Plus, Search, History, X, User } from "lucide-react";
 
 const STATUS_BADGE = {
@@ -11,14 +19,34 @@ const STATUS_BADGE = {
   Critical: "badge-danger",
 };
 
+function computeItemStatus(item) {
+  if (item?.status) return item.status;
+  const qty = Number(item?.quantity ?? 0);
+  const threshold = Number(item?.min_threshold ?? 0);
+  if (qty <= 0) return "Critical";
+  if (qty <= threshold) return "Low Stock";
+  return "In Stock";
+}
+
+const emptyItemForm = {
+  name: "",
+  category: "Fertilizers",
+  unit: "kg",
+  min_threshold: "10",
+  supplier_id: "",
+};
+
 const InventoryManagement = ({ onNavigate = () => {} }) => {
   const [items, setItems] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
   const [movements, setMovements] = useState([]);
-  const [supplierCount, setSupplierCount] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All Status");
-  const [activeModal, setActiveModal] = useState(null); // 'addItems' | 'newItem' | 'recentMovements' | null
+  const [activeModal, setActiveModal] = useState(null); // 'addItems' | 'newItem' | 'editItem' | 'recentMovements' | null
+  const [editingItemId, setEditingItemId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [stockActionType, setStockActionType] = useState("Stock In"); // 'Stock In' | 'Stock Out'
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -31,85 +59,210 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
     purpose: "",
   });
 
-  const [newItemForm, setNewItemForm] = useState({
-    name: "",
-    category: "Fertilizers",
-    quantity: "0",
-    unit: "kg",
-    min_threshold: "10",
-  });
+  const [itemForm, setItemForm] = useState(emptyItemForm);
 
-  const loadInventoryData = useCallback(async () => {
+  const fetchDashboardData = useCallback(async () => {
+    const [itemsData, suppliersData] = await Promise.all([
+      getInventoryItems(),
+      getSuppliers().catch(() => []),
+    ]);
+
+    const loadedItems = Array.isArray(itemsData) ? itemsData : [];
+    const loadedSuppliers = Array.isArray(suppliersData) ? suppliersData : [];
+
+    let loadedMovements = [];
+    try {
+      const movementsRes = await authFetch(`${API_BASE_URL}/api/inventory/movements`);
+      if (movementsRes.ok) {
+        const mvData = await movementsRes.json().catch(() => []);
+        if (Array.isArray(mvData)) loadedMovements = mvData;
+      }
+    } catch {
+      // Movements listing endpoint may not be registered yet
+    }
+
+    return { loadedItems, loadedSuppliers, loadedMovements };
+  }, []);
+
+  const reloadInventoryData = useCallback(async () => {
     setIsLoading(true);
     setError("");
     try {
-      const [itemsRes, movementsRes, suppliersRes] = await Promise.all([
-        authFetch(`${API_BASE_URL}/api/inventory`),
-        authFetch(`${API_BASE_URL}/api/inventory/movements`),
-        authFetch(`${API_BASE_URL}/api/suppliers`),
-      ]);
-      const itemsData = await itemsRes.json().catch(() => []);
-      if (!itemsRes.ok) {
-        throw new Error(itemsData.detail || "Unable to load inventory items.");
-      }
-      const loadedItems = Array.isArray(itemsData) ? itemsData : [];
+      const { loadedItems, loadedSuppliers, loadedMovements } = await fetchDashboardData();
       setItems(loadedItems);
+      setSuppliers(loadedSuppliers);
+      setMovements(loadedMovements);
       if (loadedItems.length > 0) {
         setMovementForm((prev) =>
           prev.itemId ? prev : { ...prev, itemId: String(loadedItems[0].id) }
         );
       }
-
-      if (movementsRes.ok) {
-        const mvData = await movementsRes.json().catch(() => []);
-        setMovements(Array.isArray(mvData) ? mvData : []);
-      }
-      if (suppliersRes.ok) {
-        const supData = await suppliersRes.json().catch(() => []);
-        setSupplierCount(
-          Array.isArray(supData)
-            ? supData.filter((s) => (s.status || "").toLowerCase() === "active").length
-            : 0
-        );
-      }
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to load inventory items.");
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [fetchDashboardData]);
 
   useEffect(() => {
-    loadInventoryData();
-  }, [loadInventoryData]);
+    let active = true;
+    fetchDashboardData()
+      .then(({ loadedItems, loadedSuppliers, loadedMovements }) => {
+        if (!active) return;
+        setItems(loadedItems);
+        setSuppliers(loadedSuppliers);
+        setMovements(loadedMovements);
+        if (loadedItems.length > 0) {
+          setMovementForm((prev) =>
+            prev.itemId ? prev : { ...prev, itemId: String(loadedItems[0].id) }
+          );
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || "Unable to load inventory items.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchDashboardData]);
+
+  const supplierNameMap = useMemo(() => {
+    const map = new Map();
+    suppliers.forEach((sup) => {
+      map.set(sup.id, sup.name);
+    });
+    return map;
+  }, [suppliers]);
+
+  const activeSupplierCount = useMemo(
+    () => suppliers.filter((s) => (s.status || "").toLowerCase() === "active").length,
+    [suppliers]
+  );
+
+  const enrichedItems = useMemo(
+    () =>
+      items.map((item) => ({
+        ...item,
+        computedStatus: computeItemStatus(item),
+        supplierName: item.supplier_id ? supplierNameMap.get(item.supplier_id) || `Supplier #${item.supplier_id}` : "—",
+      })),
+    [items, supplierNameMap]
+  );
 
   const lowestStockItem = useMemo(() => {
-    if (!items.length) return null;
-    return items.reduce((min, item) => (item.quantity < min.quantity ? item : min), items[0]);
-  }, [items]);
+    if (!enrichedItems.length) return null;
+    return enrichedItems.reduce(
+      (min, item) => (Number(item.quantity) < Number(min.quantity) ? item : min),
+      enrichedItems[0]
+    );
+  }, [enrichedItems]);
 
   const lowStockAlerts = useMemo(
-    () => items.filter((item) => item.status === "Low Stock" || item.status === "Critical"),
-    [items]
+    () =>
+      enrichedItems.filter(
+        (item) => item.computedStatus === "Low Stock" || item.computedStatus === "Critical"
+      ),
+    [enrichedItems]
   );
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
+    return enrichedItems.filter((item) => {
       const matchesTab =
         activeTab === "All" ||
         (item.category || "").toLowerCase().includes(activeTab.toLowerCase());
       const matchesStatus =
-        statusFilter === "All Status" || item.status === statusFilter;
+        statusFilter === "All Status" || item.computedStatus === statusFilter;
       const matchesSearch =
         !q ||
-        [item.name, item.category, item.unit]
+        [item.name, item.category, item.unit, item.supplierName]
           .join(" ")
           .toLowerCase()
           .includes(q);
       return matchesTab && matchesStatus && matchesSearch;
     });
-  }, [items, activeTab, statusFilter, searchQuery]);
+  }, [enrichedItems, activeTab, statusFilter, searchQuery]);
+
+  const openAddItemModal = () => {
+    setActionError("");
+    setEditingItemId(null);
+    setItemForm(emptyItemForm);
+    setActiveModal("newItem");
+  };
+
+  const openEditItemModal = (item) => {
+    if (!item) return;
+    setActionError("");
+    setEditingItemId(item.id);
+    setItemForm({
+      name: item.name || "",
+      category: item.category || "Fertilizers",
+      unit: item.unit || "kg",
+      min_threshold: String(item.min_threshold ?? 10),
+      supplier_id: item.supplier_id ? String(item.supplier_id) : "",
+    });
+    setActiveModal("editItem");
+  };
+
+  const handleSaveItem = async (e) => {
+    e.preventDefault();
+    setActionError("");
+    if (!itemForm.name.trim()) {
+      setActionError("Item name is required.");
+      return;
+    }
+
+    const thresholdNum = Number(itemForm.min_threshold);
+    if (!Number.isFinite(thresholdNum) || thresholdNum < 0) {
+      setActionError("Minimum threshold must be a valid non-negative number.");
+      return;
+    }
+
+    const payload = {
+      name: itemForm.name.trim(),
+      category: itemForm.category.trim(),
+      unit: itemForm.unit.trim() || "kg",
+      min_threshold: thresholdNum,
+      supplier_id: itemForm.supplier_id ? Number(itemForm.supplier_id) : null,
+    };
+
+    setIsSubmitting(true);
+    try {
+      if (activeModal === "editItem" && editingItemId !== null) {
+        await updateInventoryItem(editingItemId, payload);
+      } else {
+        await createInventoryItem(payload);
+      }
+      setItemForm(emptyItemForm);
+      setEditingItemId(null);
+      setActiveModal(null);
+      await reloadInventoryData();
+    } catch (err) {
+      setActionError(err.message || "Unable to save inventory item.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmDeleteItem = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
+    setError("");
+    try {
+      await deleteInventoryItem(deleteTarget.id);
+      setDeleteTarget(null);
+      await reloadInventoryData();
+    } catch (err) {
+      setError(err.message || "Unable to delete inventory item.");
+      setDeleteTarget(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const handleConfirmMovement = async (e) => {
     e.preventDefault();
@@ -138,47 +291,7 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
       }
       setMovementForm((prev) => ({ ...prev, quantity: "", purpose: "" }));
       setActiveModal(null);
-      await loadInventoryData();
-    } catch (err) {
-      setActionError(err.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleCreateItem = async (e) => {
-    e.preventDefault();
-    setActionError("");
-    if (!newItemForm.name.trim()) {
-      setActionError("Item name is required.");
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      const res = await authFetch(`${API_BASE_URL}/api/inventory/items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newItemForm.name.trim(),
-          category: newItemForm.category.trim(),
-          quantity: Number(newItemForm.quantity) || 0,
-          unit: newItemForm.unit.trim() || "units",
-          min_threshold: Number(newItemForm.min_threshold) || 10,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.detail || "Unable to create inventory item.");
-      }
-      setNewItemForm({
-        name: "",
-        category: "Fertilizers",
-        quantity: "0",
-        unit: "kg",
-        min_threshold: "10",
-      });
-      setActiveModal(null);
-      await loadInventoryData();
+      await reloadInventoryData();
     } catch (err) {
       setActionError(err.message);
     } finally {
@@ -200,7 +313,7 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
           <main style={{ flex: 1, padding: "var(--space-6) var(--space-8)" }}>
             <div style={{ maxWidth: "var(--content-max-width)", margin: "0 auto" }}>
               {error && (
-                <div className="alert alert-danger" style={{ marginBottom: "var(--space-4)" }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: "var(--space-4)" }}>
                   <span>{error}</span>
                 </div>
               )}
@@ -221,12 +334,12 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
                 <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100px", borderTop: "4px solid var(--color-warning)" }}>
                   <span style={{ fontSize: "var(--fs-md)", fontWeight: "var(--fw-medium)", marginBottom: "4px" }}>Lowest Stock</span>
                   <span className="text-muted" style={{ fontSize: "var(--fs-sm)" }}>
-                    {lowestStockItem ? `${lowestStockItem.name} : ${lowestStockItem.quantity}` : "No items"}
+                    {lowestStockItem ? `${lowestStockItem.name} : ${lowestStockItem.quantity} ${lowestStockItem.unit}` : "No items"}
                   </span>
                 </div>
                 <div className="card" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "100px" }}>
                   <span style={{ fontSize: "var(--fs-sm)", color: "var(--color-text-secondary)" }}>Active Suppliers</span>
-                  <strong style={{ fontSize: "var(--fs-2xl)", color: "var(--color-text-primary)" }}>{supplierCount}</strong>
+                  <strong style={{ fontSize: "var(--fs-2xl)", color: "var(--color-text-primary)" }}>{activeSupplierCount}</strong>
                 </div>
               </div>
 
@@ -254,10 +367,7 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
                         type="button"
                         className="btn-secondary"
                         style={{ padding: "var(--space-2) var(--space-4)", borderRadius: "var(--radius-full)" }}
-                        onClick={() => {
-                          setActionError("");
-                          setActiveModal("newItem");
-                        }}
+                        onClick={openAddItemModal}
                       >
                         + New Item
                       </button>
@@ -318,23 +428,25 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
                         <thead>
                           <tr>
                             <th>ITEM</th>
-                            <th>Category</th>
+                            <th>CATEGORY</th>
+                            <th>SUPPLIER</th>
                             <th>UNIT</th>
                             <th>MIN THRESHOLD</th>
                             <th>QTY</th>
                             <th>STATUS</th>
+                            <th>MANAGE</th>
                           </tr>
                         </thead>
                         <tbody>
                           {isLoading ? (
                             <tr>
-                              <td colSpan="6" style={{ textAlign: "center", padding: "var(--space-6)" }}>
+                              <td colSpan="8" style={{ textAlign: "center", padding: "var(--space-6)" }}>
                                 Loading inventory...
                               </td>
                             </tr>
                           ) : filteredItems.length === 0 ? (
                             <tr>
-                              <td colSpan="6" style={{ textAlign: "center", padding: "var(--space-6)", color: "var(--color-text-muted)" }}>
+                              <td colSpan="8" style={{ textAlign: "center", padding: "var(--space-6)", color: "var(--color-text-muted)" }}>
                                 No inventory items match the selected filters.
                               </td>
                             </tr>
@@ -345,13 +457,34 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
                                   <div style={{ fontWeight: "var(--fw-semibold)" }}>{item.name}</div>
                                 </td>
                                 <td>{item.category}</td>
+                                <td>{item.supplierName}</td>
                                 <td>{item.unit}</td>
                                 <td>{item.min_threshold}</td>
                                 <td><strong>{item.quantity}</strong></td>
                                 <td>
-                                  <span className={STATUS_BADGE[item.status] || "badge-info"} style={{ fontSize: "10px" }}>
-                                    {item.status}
+                                  <span className={STATUS_BADGE[item.computedStatus] || "badge-info"} style={{ fontSize: "10px" }}>
+                                    {item.computedStatus}
                                   </span>
+                                </td>
+                                <td>
+                                  <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => openEditItemModal(item)}
+                                      className="btn-ghost"
+                                      style={{ padding: "2px 8px", fontSize: "10px", fontWeight: "var(--fw-bold)" }}
+                                    >
+                                      EDIT
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setDeleteTarget(item)}
+                                      className="btn-ghost"
+                                      style={{ padding: "2px 8px", fontSize: "10px", fontWeight: "var(--fw-bold)", color: "var(--color-danger)" }}
+                                    >
+                                      DELETE
+                                    </button>
+                                  </div>
                                 </td>
                               </tr>
                             ))
@@ -385,7 +518,7 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
                                   width: "8px",
                                   height: "8px",
                                   borderRadius: "50%",
-                                  background: item.status === "Critical" ? "var(--color-danger)" : "var(--color-warning)",
+                                  background: item.computedStatus === "Critical" ? "var(--color-danger)" : "var(--color-warning)",
                                 }}
                               />
                               <span style={{ color: "var(--color-text-primary)" }}>
@@ -566,8 +699,22 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
         </div>
       )}
 
-      {/* 2. Create New Inventory Item Modal */}
-      {activeModal === "newItem" && (
+      {/* 2. Add / Edit Inventory Item Modal */}
+      {(activeModal === "newItem" || activeModal === "editItem") && (
+        <InventoryItemFormModal
+          mode={activeModal === "editItem" ? "edit" : "add"}
+          formState={itemForm}
+          setFormState={setItemForm}
+          suppliers={suppliers}
+          onClose={() => setActiveModal(null)}
+          onSubmit={handleSaveItem}
+          isSubmitting={isSubmitting}
+          error={actionError}
+        />
+      )}
+
+      {/* 3. Delete Item Confirmation Modal */}
+      {deleteTarget && (
         <div
           style={{
             position: "fixed",
@@ -583,91 +730,37 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
             padding: "var(--space-4)",
           }}
         >
-          <div className="card" style={{ width: "100%", maxWidth: "560px", padding: "var(--space-6)" }}>
-            <div className="flex-between" style={{ marginBottom: "var(--space-4)" }}>
-              <h3 style={{ fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)" }}>Add Inventory Item</h3>
-              <button type="button" className="btn-icon" onClick={() => setActiveModal(null)}>
-                <X size={18} />
+          <div className="card" style={{ width: "100%", maxWidth: "440px", padding: "var(--space-6)" }}>
+            <h3 style={{ fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", marginBottom: "var(--space-2)" }}>
+              Delete Inventory Item
+            </h3>
+            <p style={{ fontSize: "var(--fs-sm)", color: "var(--color-text-secondary)", marginBottom: "var(--space-6)" }}>
+              Are you sure you want to delete <strong>{deleteTarget.name}</strong>? Items with recorded stock movements cannot be deleted.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-3)" }}>
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={isDeleting}
+                style={{ background: "var(--color-danger)" }}
+                onClick={handleConfirmDeleteItem}
+              >
+                {isDeleting ? "Deleting..." : "Delete"}
               </button>
             </div>
-            {actionError && (
-              <div className="alert alert-danger" style={{ marginBottom: "var(--space-4)" }}>
-                <span>{actionError}</span>
-              </div>
-            )}
-            <form onSubmit={handleCreateItem} style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
-                <div className="form-group">
-                  <label className="form-label">Item Name</label>
-                  <input
-                    type="text"
-                    className="input-primary"
-                    required
-                    value={newItemForm.name}
-                    onChange={(e) => setNewItemForm({ ...newItemForm, name: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Category</label>
-                  <select
-                    className="input-primary"
-                    value={newItemForm.category}
-                    onChange={(e) => setNewItemForm({ ...newItemForm, category: e.target.value })}
-                  >
-                    <option value="Fertilizers">Fertilizers</option>
-                    <option value="Fungicides">Fungicides</option>
-                    <option value="Pesticides">Pesticides</option>
-                    <option value="Equipment">Equipment</option>
-                    <option value="Tools">Tools</option>
-                  </select>
-                </div>
-              </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "var(--space-3)" }}>
-                <div className="form-group">
-                  <label className="form-label">Initial Qty</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    className="input-primary"
-                    value={newItemForm.quantity}
-                    onChange={(e) => setNewItemForm({ ...newItemForm, quantity: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Unit</label>
-                  <input
-                    type="text"
-                    className="input-primary"
-                    placeholder="kg / L / units"
-                    value={newItemForm.unit}
-                    onChange={(e) => setNewItemForm({ ...newItemForm, unit: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Min Threshold</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    className="input-primary"
-                    value={newItemForm.min_threshold}
-                    onChange={(e) => setNewItemForm({ ...newItemForm, min_threshold: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--space-3)", marginTop: "var(--space-3)" }}>
-                <button type="button" className="btn-ghost" onClick={() => setActiveModal(null)}>Cancel</button>
-                <button type="submit" disabled={isSubmitting} className="btn-primary">
-                  {isSubmitting ? "Saving..." : "Save Item"}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
 
-      {/* 3. Recent Movements Table Modal */}
+      {/* 4. Recent Movements Table Modal */}
       {activeModal === "recentMovements" && (
         <div
           style={{
