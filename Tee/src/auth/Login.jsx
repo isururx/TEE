@@ -30,7 +30,7 @@ const initialRegisterForm = {
   address: "",
   dob: "",
   phone1: "",
-  role: "Worker",
+  role: "",
   gender: "",
   password: "",
   repeatPassword: "",
@@ -187,31 +187,42 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
     }
   };
 
+  const EMAIL_DOMAIN_REGEX = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+  const requiredAsterisk = <span style={{ color: "#DC2626", marginLeft: 2 }}>*</span>;
+
   const handleRegister = async (e) => {
     e.preventDefault();
     setRegisterError("");
 
     const fieldErrors = {};
+    const emailTrimmed = registerForm.email.trim();
+    const nicTrimmed = registerForm.nic.trim();
+    const phoneTrimmed = registerForm.phone1.trim();
+
     if (!registerForm.username.trim()) {
       fieldErrors.username = "Username is required.";
     }
-    if (!registerForm.email.trim() || !registerForm.email.includes("@")) {
-      fieldErrors.email = "Valid email address is required.";
+    if (!emailTrimmed) {
+      fieldErrors.email = "Email address is required.";
+    } else if (!EMAIL_DOMAIN_REGEX.test(emailTrimmed)) {
+      fieldErrors.email = "Wrong email address.";
     }
-    if (!registerForm.nic.trim()) {
+    if (!nicTrimmed) {
       fieldErrors.nic = "NIC number is required.";
+    } else if (!/^\d+$/.test(nicTrimmed)) {
+      fieldErrors.nic = "NIC must contain only numbers (no letters or symbols).";
+    } else if (nicTrimmed.length !== 12) {
+      fieldErrors.nic = "NIC must be exactly 12 digits.";
     }
-    if (!registerForm.dob) {
-      fieldErrors.dob = "Date of birth is required.";
-    }
-    if (!registerForm.phone1.trim()) {
+    if (!phoneTrimmed) {
       fieldErrors.phone1 = "Phone number is required.";
+    } else if (!/^\d+$/.test(phoneTrimmed)) {
+      fieldErrors.phone1 = "Phone number must contain only numbers.";
+    } else if (phoneTrimmed.length !== 10) {
+      fieldErrors.phone1 = "Phone number must be exactly 10 digits.";
     }
-    if (!registerForm.address.trim()) {
-      fieldErrors.address = "Address is required.";
-    }
-    if (!registerForm.gender) {
-      fieldErrors.gender = "Please select your gender.";
+    if (!registerForm.role) {
+      fieldErrors.role = "Please select a role.";
     }
     if (!registerForm.password || registerForm.password.length < 6) {
       fieldErrors.password = "Min 6 characters required.";
@@ -222,7 +233,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
 
     if (Object.keys(fieldErrors).length > 0) {
       setRegisterFieldErrors(fieldErrors);
-      setRegisterError("Please fill in the highlighted required fields.");
+      setRegisterError("Please fix the highlighted required fields.");
       return;
     }
     setRegisterFieldErrors({});
@@ -236,20 +247,30 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
           username: registerForm.username.trim(),
           first_name: registerForm.firstName.trim() || null,
           last_name: registerForm.lastName.trim() || null,
-          email: registerForm.email.trim(),
-          nic: registerForm.nic.trim(),
-          address: registerForm.address.trim(),
-          dob: registerForm.dob,
-          phone_num: registerForm.phone1.trim(),
-          role: registerForm.role || "Worker",
-          gender: registerForm.gender,
+          email: emailTrimmed,
+          nic: nicTrimmed,
+          address: registerForm.address.trim() || null,
+          dob: registerForm.dob || null,
+          phone_num: phoneTrimmed,
+          role: registerForm.role,
+          gender: registerForm.gender || null,
           password: registerForm.password,
         }),
       });
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setRegisterError(data.detail || "Unable to create account. Please check your details.");
+        const detail = data.detail || "Unable to create account. Please check your details.";
+        const lower = String(detail).toLowerCase();
+        const serverFieldErrors = {};
+        if (lower.includes("nic")) serverFieldErrors.nic = detail;
+        else if (lower.includes("email")) serverFieldErrors.email = detail;
+        else if (lower.includes("username")) serverFieldErrors.username = detail;
+        else if (lower.includes("phone")) serverFieldErrors.phone1 = detail;
+        if (Object.keys(serverFieldErrors).length > 0) {
+          setRegisterFieldErrors(serverFieldErrors);
+        }
+        setRegisterError(detail);
         return;
       }
 
@@ -661,7 +682,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                     </div>
                   </form>
                 ) : (
-                <form onSubmit={handleRegister} className="flex-col" style={{ textAlign: "left", gap: "var(--space-3)" }}>
+                <form onSubmit={handleRegister} noValidate className="flex-col" style={{ textAlign: "left", gap: "var(--space-3)" }}>
                   {registerError && (
                     <div className="alert alert-danger" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
                       <AlertCircle size={15} style={{ flexShrink: 0 }} />
@@ -671,7 +692,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
                     <div>
-                      <label style={getRegLabelStyle("username")}>Username</label>
+                      <label style={getRegLabelStyle("username")}>Username{requiredAsterisk}</label>
                       <div style={getRegWrapStyle("username")}>
                         <User size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
@@ -685,7 +706,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                       {renderFieldError("username")}
                     </div>
                     <div>
-                      <label style={getRegLabelStyle("email")}>Email</label>
+                      <label style={getRegLabelStyle("email")}>Email{requiredAsterisk}</label>
                       <div style={getRegWrapStyle("email")}>
                         <Mail size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
@@ -729,12 +750,12 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
                     <div>
-                      <label style={getRegLabelStyle("nic")}>NIC</label>
+                      <label style={getRegLabelStyle("nic")}>NIC{requiredAsterisk}</label>
                       <div style={getRegWrapStyle("nic")}>
                         <CreditCard size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
                           type="text"
-                          placeholder="NIC number"
+                          placeholder="12-digit NIC number"
                           value={registerForm.nic}
                           onChange={updateRegisterField("nic")}
                           style={cardInputStyle}
@@ -743,8 +764,8 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                       {renderFieldError("nic")}
                     </div>
                     <div>
-                      <label style={getRegLabelStyle("dob")}>Date of Birth</label>
-                      <div style={getRegWrapStyle("dob")}>
+                      <label style={cardLabelStyle}>Date of Birth</label>
+                      <div style={cardInputWrapStyle}>
                         <Calendar size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
                           type="date"
@@ -753,13 +774,12 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                           style={cardInputStyle}
                         />
                       </div>
-                      {renderFieldError("dob")}
                     </div>
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
                     <div>
-                      <label style={getRegLabelStyle("phone1")}>Phone Number</label>
+                      <label style={getRegLabelStyle("phone1")}>Phone Number{requiredAsterisk}</label>
                       <div style={getRegWrapStyle("phone1")}>
                         <Phone size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
@@ -773,8 +793,8 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                       {renderFieldError("phone1")}
                     </div>
                     <div>
-                      <label style={getRegLabelStyle("address")}>Address</label>
-                      <div style={getRegWrapStyle("address")}>
+                      <label style={cardLabelStyle}>Address</label>
+                      <div style={cardInputWrapStyle}>
                         <MapPin size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
                           type="text"
@@ -784,14 +804,13 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                           style={cardInputStyle}
                         />
                       </div>
-                      {renderFieldError("address")}
                     </div>
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
                     <div>
-                      <label style={cardLabelStyle}>Role Type</label>
-                      <div style={cardInputWrapStyle}>
+                      <label style={getRegLabelStyle("role")}>Role Type{requiredAsterisk}</label>
+                      <div style={getRegWrapStyle("role")}>
                         <Shield size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <select
                           value={registerForm.role}
@@ -799,25 +818,23 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                           style={{ ...cardInputStyle, cursor: "pointer" }}
                           aria-label="Role Type"
                         >
+                          <option value="">Select role</option>
                           <option value="Worker">Worker</option>
                           <option value="Supervisor">Supervisor</option>
                           <option value="Manager">Manager</option>
                           <option value="Admin">Admin</option>
                         </select>
                       </div>
+                      {renderFieldError("role")}
                     </div>
                     <div>
-                      <label style={getRegLabelStyle("gender")}>Gender</label>
-                      <div style={getRegWrapStyle("gender")}>
+                      <label style={cardLabelStyle}>Gender</label>
+                      <div style={cardInputWrapStyle}>
                         <User size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <select
                           value={registerForm.gender}
                           onChange={updateRegisterField("gender")}
-                          style={{
-                            ...cardInputStyle,
-                            cursor: "pointer",
-                            color: registerForm.gender ? "#111827" : "#6B7280",
-                          }}
+                          style={{ ...cardInputStyle, cursor: "pointer" }}
                           aria-label="Gender"
                         >
                           <option value="">Select gender</option>
@@ -825,13 +842,12 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                           <option value="Female">Female</option>
                         </select>
                       </div>
-                      {renderFieldError("gender")}
                     </div>
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
                     <div>
-                      <label style={getRegLabelStyle("password")}>Password</label>
+                      <label style={getRegLabelStyle("password")}>Password{requiredAsterisk}</label>
                       <div style={getRegWrapStyle("password")}>
                         <Lock size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
@@ -863,7 +879,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
                       {renderFieldError("password")}
                     </div>
                     <div>
-                      <label style={getRegLabelStyle("repeatPassword")}>Repeat Password</label>
+                      <label style={getRegLabelStyle("repeatPassword")}>Repeat Password{requiredAsterisk}</label>
                       <div style={getRegWrapStyle("repeatPassword")}>
                         <Lock size={15} style={{ color: "#6B7280", flexShrink: 0 }} />
                         <input
