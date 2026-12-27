@@ -30,7 +30,7 @@ const initialRegisterForm = {
   address: "",
   dob: "",
   phone1: "",
-  role: "Worker",
+  role: "",
   gender: "",
   password: "",
   repeatPassword: "",
@@ -187,31 +187,41 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
     }
   };
 
+  const EMAIL_DOMAIN_REGEX = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+
   const handleRegister = async (e) => {
     e.preventDefault();
     setRegisterError("");
 
     const fieldErrors = {};
+    const emailTrimmed = registerForm.email.trim();
+    const nicTrimmed = registerForm.nic.trim();
+    const phoneTrimmed = registerForm.phone1.trim();
+
     if (!registerForm.username.trim()) {
       fieldErrors.username = "Username is required.";
     }
-    if (!registerForm.email.trim() || !registerForm.email.includes("@")) {
-      fieldErrors.email = "Valid email address is required.";
+    if (!emailTrimmed) {
+      fieldErrors.email = "Email address is required.";
+    } else if (!EMAIL_DOMAIN_REGEX.test(emailTrimmed)) {
+      fieldErrors.email = "Wrong email address.";
     }
-    if (!registerForm.nic.trim()) {
+    if (!nicTrimmed) {
       fieldErrors.nic = "NIC number is required.";
+    } else if (!/^\d+$/.test(nicTrimmed)) {
+      fieldErrors.nic = "NIC must contain only numbers (no letters or symbols).";
+    } else if (nicTrimmed.length !== 12) {
+      fieldErrors.nic = "NIC must be exactly 12 digits.";
     }
-    if (!registerForm.dob) {
-      fieldErrors.dob = "Date of birth is required.";
-    }
-    if (!registerForm.phone1.trim()) {
+    if (!phoneTrimmed) {
       fieldErrors.phone1 = "Phone number is required.";
+    } else if (!/^\d+$/.test(phoneTrimmed)) {
+      fieldErrors.phone1 = "Phone number must contain only numbers.";
+    } else if (phoneTrimmed.length !== 10) {
+      fieldErrors.phone1 = "Phone number must be exactly 10 digits.";
     }
-    if (!registerForm.address.trim()) {
-      fieldErrors.address = "Address is required.";
-    }
-    if (!registerForm.gender) {
-      fieldErrors.gender = "Please select your gender.";
+    if (!registerForm.role) {
+      fieldErrors.role = "Please select a role.";
     }
     if (!registerForm.password || registerForm.password.length < 6) {
       fieldErrors.password = "Min 6 characters required.";
@@ -222,7 +232,7 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
 
     if (Object.keys(fieldErrors).length > 0) {
       setRegisterFieldErrors(fieldErrors);
-      setRegisterError("Please fill in the highlighted required fields.");
+      setRegisterError("Please fix the highlighted required fields.");
       return;
     }
     setRegisterFieldErrors({});
@@ -236,20 +246,30 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
           username: registerForm.username.trim(),
           first_name: registerForm.firstName.trim() || null,
           last_name: registerForm.lastName.trim() || null,
-          email: registerForm.email.trim(),
-          nic: registerForm.nic.trim(),
-          address: registerForm.address.trim(),
-          dob: registerForm.dob,
-          phone_num: registerForm.phone1.trim(),
-          role: registerForm.role || "Worker",
-          gender: registerForm.gender,
+          email: emailTrimmed,
+          nic: nicTrimmed,
+          address: registerForm.address.trim() || null,
+          dob: registerForm.dob || null,
+          phone_num: phoneTrimmed,
+          role: registerForm.role,
+          gender: registerForm.gender || null,
           password: registerForm.password,
         }),
       });
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setRegisterError(data.detail || "Unable to create account. Please check your details.");
+        const detail = data.detail || "Unable to create account. Please check your details.";
+        const lower = String(detail).toLowerCase();
+        const serverFieldErrors = {};
+        if (lower.includes("nic")) serverFieldErrors.nic = detail;
+        else if (lower.includes("email")) serverFieldErrors.email = detail;
+        else if (lower.includes("username")) serverFieldErrors.username = detail;
+        else if (lower.includes("phone")) serverFieldErrors.phone1 = detail;
+        if (Object.keys(serverFieldErrors).length > 0) {
+          setRegisterFieldErrors(serverFieldErrors);
+        }
+        setRegisterError(detail);
         return;
       }
 
