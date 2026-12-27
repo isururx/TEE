@@ -8,7 +8,6 @@ import CompleteProfile from "./auth/CompleteProfile.jsx";
 import UserProfile from "./auth/UserProfile.jsx";
 import UserProfileForAdmin from "./auth/UserProfileForAdmin.jsx";
 import TwoStepVerification from "./auth/TwoStepVerification.jsx";
-import OtpResent from "./auth/OtpResent.jsx";
 import DiseaseDetection from "./disease/DiseaseDetection.jsx";
 import AdminDashboard from "./dashboards/admin_dashboard.jsx";
 import ManagerDashboard from "./dashboards/manager_dashboard.jsx";
@@ -46,7 +45,6 @@ const PAGE_ROUTE_MAP = {
   twoStepVerification: "/verify-2fa",
   verification: "/verify-2fa",
   otp: "/verify-2fa",
-  otpResent: "/otp-resent",
   createAccount: "/register",
   completeProfile: "/complete-profile",
   "complete-profile": "/complete-profile",
@@ -97,7 +95,6 @@ const PUBLIC_PATHS = new Set([
   "/login",
   "/forgot-password",
   "/verify-2fa",
-  "/otp-resent",
   "/register",
 ]);
 
@@ -268,17 +265,6 @@ function App() {
             <TwoStepVerification
               onNavigate={handleNavigate}
               email={localStorage.getItem("verification_email") || "your registered email"}
-            />
-          </PublicOnlyRoute>
-        }
-      />
-      <Route
-        path="/otp-resent"
-        element={
-          <PublicOnlyRoute>
-            <OtpResent
-              onNavigate={handleNavigate}
-              onReturn={() => handleNavigate("twoStepVerification")}
             />
           </PublicOnlyRoute>
         }
