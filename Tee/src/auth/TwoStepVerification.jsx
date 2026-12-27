@@ -220,9 +220,7 @@ export default function TwoStepVerification({
       setOtp(["", "", "", "", "", ""]);
       setResendTimer(300);
       setShowMethodModal(false);
-      setSuccess(data.delivery_status === "console"
-        ? "Development mode: the new OTP was printed in the backend terminal."
-        : `A new verification code was sent using ${label}.`);
+      setSuccess(`A new verification code was sent using ${label}.`);
     } catch (err) {
       setError(err.message || "Unable to change the verification method.");
     }
@@ -241,7 +239,7 @@ export default function TwoStepVerification({
     }
 
     try {
-      const data = await authRequest("/resend-otp", {
+      await authRequest("/resend-otp", {
         method: "POST",
         body: JSON.stringify({ challenge_id: challengeId, method: verificationMethod }),
       });
@@ -249,9 +247,7 @@ export default function TwoStepVerification({
       setOtp(["", "", "", "", "", ""]);
       setResendTimer(300);
       setResendPopup(
-        data.delivery_status === "console"
-          ? "New verification code generated (check backend terminal)."
-          : `A new verification code has been sent to your ${verificationMethod === "email" ? "email" : "phone"}.`
+        `A new verification code has been sent to your ${verificationMethod === "email" ? "email" : "phone"}.`
       );
       inputRefs[0]?.current?.focus();
     } catch (err) {
@@ -336,12 +332,6 @@ export default function TwoStepVerification({
           >
             {verificationMethod === "email" ? (localStorage.getItem("verification_email") || email) : maskedPhone}
           </p>
-
-          {localStorage.getItem("verification_delivery_status") === "console" && (
-            <div className="alert alert-info" style={{ marginBottom: "var(--space-4)", textAlign: "left" }}>
-              Development mode: check the backend terminal for your OTP.
-            </div>
-          )}
 
           {/* Main Heading */}
           <h1
