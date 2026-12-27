@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
+import LowStockAlertsCard from "../inventory/LowStockAlertsCard.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import { getStoredUsername } from "../services/userSession.js";
 import {
@@ -13,7 +14,6 @@ import {
   Users,
   Truck,
   FileText,
-  AlertTriangle,
   ClipboardList,
   Plus,
   Trash2,
@@ -42,7 +42,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
   const [toastMessage, setToastMessage] = useState("");
   const [workers, setWorkers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
-  const [lowStockItems, setLowStockItems] = useState([]);
+  const [lowStockCount, setLowStockCount] = useState(0);
   const [assignedTasks, setAssignedTasks] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [newWorkerData, setNewWorkerData] = useState({ name: "", role: "Field Worker", block: "Block A01" });
@@ -62,7 +62,9 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
       if (!res.ok) throw new Error(data.detail || "Unable to load supervisor dashboard data.");
       setWorkers(Array.isArray(data.workers) ? data.workers : []);
       setSuppliers(Array.isArray(data.suppliers) ? data.suppliers : []);
-      setLowStockItems(Array.isArray(data.low_stock_items) ? data.low_stock_items : []);
+      if (Array.isArray(data.low_stock_items)) {
+        setLowStockCount(data.low_stock_items.length);
+      }
       setAssignedTasks(Array.isArray(data.assigned_tasks) ? data.assigned_tasks : []);
     } catch (error) {
       setLoadError(error.message || "Unable to load supervisor dashboard data.");
@@ -144,7 +146,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
   // Shortcuts items configuration matching wireframe
   const shortcuts = [
     { id: "detection", label: "Disease Detection", icon: Camera, color: "var(--color-primary)", badge: "AI Ready" },
-    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockItems.length} Low` },
+    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockCount} Low` },
     { id: "analytics", label: "State Analytics", icon: BarChart3, color: "#7C3AED", badge: "Live" },
     { id: "tasks", label: "Task Management", icon: CheckSquare, color: "#D97706", badge: `${assignedTasks.length} Active` },
     { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: "Attendance" },
@@ -601,58 +603,11 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
                 
                 {/* Card: Low Stocks */}
-                <div className="card">
-                  <div className="flex-between" style={{ marginBottom: "var(--space-3)" }}>
-                    <h3
-                      style={{
-                        fontSize: "var(--fs-md)",
-                        fontWeight: "var(--fw-semibold)",
-                        color: "var(--color-text-primary)",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "var(--space-2)",
-                      }}
-                    >
-                      <AlertTriangle size={18} color="#D97706" />
-                      Low Stocks
-                    </h3>
-                    <span className="badge-warning">{lowStockItems.length} Alerts</span>
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-                    {lowStockItems.map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          padding: "var(--space-3)",
-                          border: "1px solid #C8E6C9",
-                          borderRadius: "var(--radius-md)",
-                          background: "#EDF7ED",
-                        }}
-                      >
-                        <div className="flex-between" style={{ marginBottom: 4 }}>
-                          <span style={{ fontWeight: "var(--fw-semibold)", fontSize: "var(--fs-xs)", color: "#111827" }}>
-                            {item.item}
-                          </span>
-                          <span className={item.statusClass} style={{ fontSize: "10px" }}>
-                            {item.level}
-                          </span>
-                        </div>
-                        <div className="flex-between" style={{ fontSize: "11px" }}>
-                          <span style={{ color: "#4B5563" }}>Current: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong> (Min: {item.threshold})</span>
-                          <button
-                            type="button"
-                            className="btn-outline"
-                            onClick={() => showToast(`Restock request sent for ${item.item}`)}
-                            style={{ padding: "2px 8px", fontSize: "10px" }}
-                          >
-                            Restock
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <LowStockAlertsCard
+                  onNavigate={onNavigate}
+                  onCountChange={setLowStockCount}
+                  onToast={showToast}
+                />
 
                 {/* Card: Assigned Tasks */}
                 <div className="card">
