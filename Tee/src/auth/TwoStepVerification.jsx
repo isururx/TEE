@@ -12,7 +12,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import Footer from "../common components/footer.jsx";
-import OtpResent from "./OtpResent.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
 import { authRequest, saveSession } from "./authSession.js";
 
@@ -38,7 +37,7 @@ export default function TwoStepVerification({
   const [verificationMethod, setVerificationMethod] = useState(localStorage.getItem("verification_method") || "email");
   const [maskedPhone, setMaskedPhone] = useState(localStorage.getItem("verification_phone") || "No phone number configured");
   const [showMethodModal, setShowMethodModal] = useState(false);
-  const [isResentView, setIsResentView] = useState(false);
+  const [resendPopup, setResendPopup] = useState("");
 
   const methods = [
     { id: "email", label: "Email Verification", detail: `Send code to ${localStorage.getItem("verification_email") || email}`, icon: Mail },
@@ -49,10 +48,14 @@ export default function TwoStepVerification({
 
   // Auto-focus first input on initial mount
   useEffect(() => {
-    if (!isResentView) {
-      inputRefs[0]?.current?.focus();
-    }
-  }, [isResentView]);
+    inputRefs[0]?.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (!resendPopup) return;
+    const timer = setTimeout(() => setResendPopup(""), 4000);
+    return () => clearTimeout(timer);
+  }, [resendPopup]);
 
   // Resend countdown timer
   useEffect(() => {
@@ -225,7 +228,7 @@ export default function TwoStepVerification({
     }
   };
 
-  // Handle Resend Code -> switches to OtpResent view
+  // Handle Resend Code -> stay on page and show popup message
   const handleResend = async () => {
     if (resendTimer > 0) return;
 
@@ -238,31 +241,23 @@ export default function TwoStepVerification({
     }
 
     try {
-      await authRequest("/resend-otp", {
+      const data = await authRequest("/resend-otp", {
         method: "POST",
         body: JSON.stringify({ challenge_id: challengeId, method: verificationMethod }),
       });
 
       setOtp(["", "", "", "", "", ""]);
       setResendTimer(300);
-      setIsResentView(true);
+      setResendPopup(
+        data.delivery_status === "console"
+          ? "New verification code generated (check backend terminal)."
+          : `A new verification code has been sent to your ${verificationMethod === "email" ? "email" : "phone"}.`
+      );
+      inputRefs[0]?.current?.focus();
     } catch (err) {
       setError(err.message || "Unable to resend the verification code. Please try again.");
     }
   };
-
-  // If Resent Confirmation View is active, render OtpResent screen
-  if (isResentView) {
-    return (
-      <OtpResent
-        onReturn={() => {
-          setIsResentView(false);
-          setResendTimer(300);
-        }}
-        onNavigate={onNavigate}
-      />
-    );
-  }
 
   return (
     <div
@@ -607,6 +602,50 @@ export default function TwoStepVerification({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {resendPopup && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: "fixed",
+            top: 24,
+            right: 24,
+            zIndex: 1100,
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            maxWidth: 380,
+            padding: "12px 16px",
+            borderRadius: "12px",
+            background: "#ECFDF5",
+            border: "1px solid #86EFAC",
+            color: "#166534",
+            boxShadow: "0 10px 25px rgba(22, 101, 52, 0.16)",
+            fontSize: "var(--fs-sm)",
+            fontWeight: "var(--fw-medium)",
+          }}
+        >
+          <CheckCircle2 size={18} style={{ flexShrink: 0, color: "#16A34A" }} />
+          <span style={{ flex: 1 }}>{resendPopup}</span>
+          <button
+            type="button"
+            onClick={() => setResendPopup("")}
+            aria-label="Close popup"
+            style={{
+              background: "none",
+              border: "none",
+              padding: 2,
+              display: "flex",
+              alignItems: "center",
+              color: "#166534",
+              cursor: "pointer",
+            }}
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
     </div>
