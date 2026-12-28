@@ -7,34 +7,6 @@ import GlobalDateRange from "./GlobalDateRange.jsx";
 import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./inventoryAnalytics.css";
 
-function getPresetRange(preset) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const end = new Date(today);
-  const start = new Date(today);
-  if (preset === "yesterday") {
-    start.setDate(start.getDate() - 1);
-    end.setDate(end.getDate() - 1);
-  } else if (preset === "last7") {
-    start.setDate(start.getDate() - 6);
-  } else if (preset === "last30") {
-    start.setDate(start.getDate() - 29);
-  } else if (preset === "thisMonth") {
-    start.setDate(1);
-  } else if (preset === "previousMonth") {
-    start.setDate(1);
-    start.setMonth(start.getMonth() - 1);
-    end.setDate(0);
-  }
-  const format = (value) => {
-    const year = value.getFullYear();
-    const month = String(value.getMonth() + 1).padStart(2, "0");
-    const day = String(value.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-  return { start_date: format(start), end_date: format(end) };
-}
-
 function Metric({ label, value, hint }) {
   return (
     <article className="inventory-analytics-metric">

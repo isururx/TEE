@@ -7,21 +7,6 @@ import GlobalDateRange from "./GlobalDateRange.jsx";
 import { getInitialGlobalDateRange, getPresetDateRange, saveGlobalDateRange } from "./globalDateRange.js";
 import "./yieldProductivity.css";
 
-function toInputDate(value) {
-  const year = value.getUTCFullYear();
-  const month = String(value.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(value.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function defaultRange() {
-  const now = new Date();
-  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const start = new Date(end);
-  start.setUTCDate(start.getUTCDate() - 29);
-  return { startDate: toInputDate(start), endDate: toInputDate(end) };
-}
-
 const number = (value) => new Intl.NumberFormat().format(Number(value) || 0);
 const quantity = (value) => `${number(Number(value || 0).toFixed(2))} kg`;
 
@@ -103,8 +88,8 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [reloadKey, setReloadKey] = useState(0);
 
+  
   useEffect(() => {
     saveGlobalDateRange(appliedFilters);
     let active = true;
@@ -132,12 +117,12 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
     }
     load();
     return () => { active = false; };
-  }, [appliedFilters, reloadKey]);
+  }, [appliedFilters]);
 
   const blocks = data?.block_yields ?? [];
   const maxYield = useMemo(
-    () => Math.max(1, ...blocks.map((block) => block.harvested_quantity_kg)),
-    [blocks],
+    () => Math.max(1, ...(data?.block_yields ?? []).map((block) => block.harvested_quantity_kg)),
+    [data],
   );
   const change = data?.previous_period?.change_percent;
 
