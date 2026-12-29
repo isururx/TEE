@@ -286,19 +286,6 @@ export default function Header({
               >
                 {activeUser.name}
               </span>
-              {activeUser.email && (
-                <span
-                  className="text-muted"
-                  style={{
-                    fontSize: "0.7rem",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {activeUser.email}
-                </span>
-              )}
               <span
                 style={{
                   fontSize: "0.68rem",
@@ -321,14 +308,6 @@ export default function Header({
               className="dropdown-menu"
               style={{ position: "absolute", right: 0, top: 44, width: 200 }}
             >
-              <div style={{ padding: "8px 12px" }}>
-                <div className="section-title" style={{ fontSize: 13 }}>
-                  {activeUser.name}
-                </div>
-                <div className="text-muted" style={{ fontSize: 11 }}>
-                  {activeUser.role}
-                </div>
-              </div>
               <div
                 className="dropdown-item"
                 onClick={() => {
