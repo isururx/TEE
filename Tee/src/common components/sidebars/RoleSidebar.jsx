@@ -29,22 +29,45 @@ export default function RoleSidebar({
   onNavigate = () => {},
   isOpen = false,
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return sessionStorage.getItem("tee-sidebar-open") === "true";
+  });
 
   useEffect(() => {
-    const handleToggle = () => setMobileOpen((prev) => !prev);
-    const handleClose = () => setMobileOpen(false);
+    const handleToggle = () => {
+      setDrawerOpen((prev) => {
+        const next = !prev;
+        try {
+          sessionStorage.setItem("tee-sidebar-open", String(next));
+        } catch {}
+        return next;
+      });
+    };
+    const handleCloseOnMobile = () => {
+      if (typeof window !== "undefined" && window.innerWidth <= 1024) {
+        setDrawerOpen(false);
+        try {
+          sessionStorage.setItem("tee-sidebar-open", "false");
+        } catch {}
+      }
+    };
     window.addEventListener("tee-toggle-sidebar", handleToggle);
-    window.addEventListener("tee-navigate", handleClose);
+    window.addEventListener("tee-navigate", handleCloseOnMobile);
     return () => {
       window.removeEventListener("tee-toggle-sidebar", handleToggle);
-      window.removeEventListener("tee-navigate", handleClose);
+      window.removeEventListener("tee-navigate", handleCloseOnMobile);
     };
   }, []);
 
-  const effectiveOpen = Boolean(isOpen || mobileOpen);
+  const effectiveOpen = Boolean(isOpen || drawerOpen);
   const handleSidebarNavigate = (key) => {
-    setMobileOpen(false);
+    if (typeof window !== "undefined" && window.innerWidth <= 1024) {
+      setDrawerOpen(false);
+      try {
+        sessionStorage.setItem("tee-sidebar-open", "false");
+      } catch {}
+    }
     onNavigate(key);
   };
 
@@ -63,10 +86,15 @@ export default function RoleSidebar({
 
   return (
     <>
-      {mobileOpen && (
+      {drawerOpen && (
         <div
           className="sidebar-backdrop"
-          onClick={() => setMobileOpen(false)}
+          onClick={() => {
+            setDrawerOpen(false);
+            try {
+              sessionStorage.setItem("tee-sidebar-open", "false");
+            } catch {}
+          }}
           aria-hidden="true"
         />
       )}
