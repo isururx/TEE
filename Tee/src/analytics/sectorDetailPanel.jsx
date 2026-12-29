@@ -1,4 +1,3 @@
-import React from "react";
 import { X, Activity, ShieldCheck, AlertTriangle, AlertCircle, Calendar } from "lucide-react";
 
 export default function SectorDetailPanel({ sector, onClose }) {

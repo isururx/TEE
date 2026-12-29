@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
@@ -9,19 +9,6 @@ import "./workerPerformance.css";
 
 function formatNumber(value) {
   return new Intl.NumberFormat().format(Number(value) || 0);
-}
-
-function getDefaultDates() {
-  const end = new Date();
-  const start = new Date(end);
-  start.setDate(start.getDate() - 29);
-  const format = (value) => {
-    const year = value.getFullYear();
-    const month = String(value.getMonth() + 1).padStart(2, "0");
-    const day = String(value.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-  return { start_date: format(start), end_date: format(end) };
 }
 
 function Metric({ label, value, hint }) {
@@ -35,7 +22,6 @@ function Metric({ label, value, hint }) {
 }
 
 function TaskCompletionChart({ rows }) {
-  const maximum = Math.max(1, ...rows.map((row) => row.total_assigned_tasks));
   return (
     <section className="worker-performance-panel">
       <h2>Task completion by worker</h2>
@@ -94,9 +80,8 @@ function AttendanceTrend({ points }) {
 }
 
 export default function WorkerPerformance({ onNavigate = () => {} }) {
-  const defaults = useMemo(getInitialGlobalDateRange, []);
-  const [dates, setDates] = useState(defaults);
-  const [applied, setApplied] = useState(defaults);
+  const [dates, setDates] = useState(() => getInitialGlobalDateRange());
+  const [applied, setApplied] = useState(() => getInitialGlobalDateRange());
   const [workerId, setWorkerId] = useState("");
   const [blockId, setBlockId] = useState("");
   const [supervisorId, setSupervisorId] = useState("");

@@ -8,7 +8,6 @@ import {
   Users,
   Truck,
   FileText,
-  AlertTriangle,
   ClipboardList,
   Plus,
   Trash2,
@@ -23,6 +22,7 @@ import {
   Settings,
   ChevronRight,
 } from "lucide-react";
+import LowStockAlertsCard from "../inventory/LowStockAlertsCard.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import { getStoredUsername } from "../services/userSession.js";
 
@@ -42,7 +42,7 @@ export default function SupervisorDashboardMobile({ onNavigate = () => {} }) {
   // Live supervisor data is loaded from the backend; never display demo records as estate data.
   const [workers, setWorkers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
-  const [lowStockItems, setLowStockItems] = useState([]);
+  const [lowStockCount, setLowStockCount] = useState(0);
   const [assignedTasks, setAssignedTasks] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [newWorkerData, setNewWorkerData] = useState({ name: "", role: "Field Worker", block: "Block A01" });
@@ -62,7 +62,9 @@ export default function SupervisorDashboardMobile({ onNavigate = () => {} }) {
       if (!res.ok) throw new Error(data.detail || "Unable to load supervisor dashboard data.");
       setWorkers(Array.isArray(data.workers) ? data.workers : []);
       setSuppliers(Array.isArray(data.suppliers) ? data.suppliers : []);
-      setLowStockItems(Array.isArray(data.low_stock_items) ? data.low_stock_items : []);
+      if (Array.isArray(data.low_stock_items)) {
+        setLowStockCount(data.low_stock_items.length);
+      }
       setAssignedTasks(Array.isArray(data.assigned_tasks) ? data.assigned_tasks : []);
     } catch (error) {
       setLoadError(error.message || "Unable to load supervisor dashboard data.");
@@ -143,7 +145,7 @@ export default function SupervisorDashboardMobile({ onNavigate = () => {} }) {
   // Mobile Shortcut Items
   const shortcuts = [
     { id: "detection", label: "Disease Detection", icon: Camera, color: "var(--color-primary)", badge: "AI Ready" },
-    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockItems.length} Low` },
+    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockCount} Low` },
     { id: "analytics", label: "State Analytics", icon: BarChart3, color: "#7C3AED", badge: "Live" },
     { id: "tasks", label: "Task Management", icon: CheckSquare, color: "#D97706", badge: `${assignedTasks.length} Active` },
     { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: "96%" },
@@ -477,45 +479,12 @@ export default function SupervisorDashboardMobile({ onNavigate = () => {} }) {
           </div>
 
           {/* Card: Low Stocks */}
-          <div className="card">
-            <div className="flex-between" style={{ marginBottom: "var(--space-3)" }}>
-              <h3 style={{ fontSize: "var(--fs-sm)", fontWeight: "var(--fw-bold)", display: "flex", alignItems: "center", gap: 6, margin: 0 }}>
-                <AlertTriangle size={16} color="#D97706" />
-                Low Stocks
-              </h3>
-              <span className="badge-warning">{lowStockItems.length} Low</span>
-            </div>
-
-            <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-              {lowStockItems.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    padding: "8px 10px",
-                    border: "1px solid #C8E6C9",
-                    borderRadius: "var(--radius-md)",
-                    background: "#EDF7ED",
-                  }}
-                >
-                  <div className="flex-between" style={{ marginBottom: 4 }}>
-                    <strong style={{ fontSize: "11px", color: "#111827" }}>{item.item}</strong>
-                    <span className={item.statusClass} style={{ fontSize: "9px" }}>{item.level}</span>
-                  </div>
-                  <div className="flex-between" style={{ fontSize: "10px" }}>
-                    <span style={{ color: "#4B5563" }}>Stock: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong></span>
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      onClick={() => showToast(`Restock request sent for ${item.item}`)}
-                      style={{ padding: "2px 6px", fontSize: "9px" }}
-                    >
-                      Restock
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <LowStockAlertsCard
+            compact
+            onNavigate={onNavigate}
+            onCountChange={setLowStockCount}
+            onToast={showToast}
+          />
 
           {/* Card: Assigned Tasks */}
           <div className="card">

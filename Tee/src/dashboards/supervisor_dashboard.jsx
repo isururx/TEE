@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
+import LowStockAlertsCard from "../inventory/LowStockAlertsCard.jsx";
+import WorkerProfileForm from "../worker_block/worker_profile_form.jsx";
+import CreateTaskModal from "../worker_block/create_task.jsx";
+import { downloadAnalyticsReport } from "../services/exportableReportsApi.js";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import { getStoredUsername } from "../services/userSession.js";
 import {
@@ -13,19 +17,13 @@ import {
   Users,
   Truck,
   FileText,
-  AlertTriangle,
   ClipboardList,
   Plus,
-  Trash2,
   Send,
   CheckCircle2,
-  X,
   UserPlus,
-  RotateCcw,
   Download,
   Calendar,
-  ChevronRight,
-  TrendingUp,
   ShieldCheck,
 } from "lucide-react";
 
@@ -42,12 +40,10 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
   const [toastMessage, setToastMessage] = useState("");
   const [workers, setWorkers] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
-  const [lowStockItems, setLowStockItems] = useState([]);
+  const [lowStockCount, setLowStockCount] = useState(0);
   const [assignedTasks, setAssignedTasks] = useState([]);
   const [loadError, setLoadError] = useState("");
-  const [newWorkerData, setNewWorkerData] = useState({ name: "", role: "Field Worker", block: "Block A01" });
-  const [newSupplierData, setNewSupplierData] = useState({ name: "", category: "", contact: "" });
-  const [taskData, setTaskData] = useState({ title: "", assignee: "", priority: "MEDIUM" });
+  const [exportingReport, setExportingReport] = useState(null);
 
   const showToast = (msg) => {
     setToastMessage(msg);
@@ -62,7 +58,9 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
       if (!res.ok) throw new Error(data.detail || "Unable to load supervisor dashboard data.");
       setWorkers(Array.isArray(data.workers) ? data.workers : []);
       setSuppliers(Array.isArray(data.suppliers) ? data.suppliers : []);
-      setLowStockItems(Array.isArray(data.low_stock_items) ? data.low_stock_items : []);
+      if (Array.isArray(data.low_stock_items)) {
+        setLowStockCount(data.low_stock_items.length);
+      }
       setAssignedTasks(Array.isArray(data.assigned_tasks) ? data.assigned_tasks : []);
     } catch (error) {
       setLoadError(error.message || "Unable to load supervisor dashboard data.");
@@ -73,78 +71,44 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
     loadDashboard();
   }, [loadDashboard]);
 
-  // Worker registration requires more fields than this dashboard's quick form collects.
-  // Route to the full worker-management form instead of creating a fake local record.
-  const handleAddWorker = (event) => {
-    event.preventDefault();
-    setActiveModal(null);
-    onNavigate("workers");
+  const handleWorkerCreated = (newWorker) => {
+    showToast(`Worker "${newWorker?.name || "New worker"}" registered successfully`);
+    loadDashboard();
   };
 
-  const handleAddSupplier = async (event) => {
-    event.preventDefault();
-    if (!newSupplierData.name.trim()) return;
+  const handleTaskCreated = (createdTask) => {
+    showToast(`Task "${createdTask?.description || "New task"}" assigned successfully`);
+    loadDashboard();
+  };
+
+  const handleExportReport = async (reportType, label) => {
+    if (exportingReport) return;
+    setExportingReport(reportType);
     try {
-      const res = await authFetch(`${API_BASE_URL}/api/dashboard/suppliers`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newSupplierData.name.trim(),
-          category: newSupplierData.category.trim() || "General Supplies",
-          contact: newSupplierData.contact.trim() || "N/A",
-        }),
+      const { blob, filename } = await downloadAnalyticsReport({
+        report_type: reportType,
+        export_format: "pdf",
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Failed to add supplier.");
-      setSuppliers((previous) => [...previous, data]);
-      setNewSupplierData({ name: "", category: "", contact: "" });
-      showToast(`Added supplier: ${data.name}`);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded ${label}`);
     } catch (error) {
-      showToast(error.message || "Failed to add supplier.");
-    }
-  };
-
-  const handleRemoveSupplier = async (id) => {
-    try {
-      const res = await authFetch(`${API_BASE_URL}/api/dashboard/suppliers/${id}`, { method: "DELETE" });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Failed to remove supplier.");
-      setSuppliers((previous) => previous.filter((supplier) => supplier.id !== id));
-      showToast("Supplier removed successfully");
-    } catch (error) {
-      showToast(error.message || "Failed to remove supplier.");
-    }
-  };
-
-  const handleAssignTask = async (event) => {
-    event.preventDefault();
-    if (!taskData.title.trim()) return;
-    const workerId = taskData.assignee ? Number(String(taskData.assignee).replace(/[^0-9]/g, "")) : null;
-    try {
-      const res = await authFetch(`${API_BASE_URL}/api/tasks`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          description: taskData.title.trim(),
-          worker_ids: workerId ? [workerId] : [],
-          priority: taskData.priority.toUpperCase(),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Failed to assign task.");
-      setTaskData({ title: "", assignee: "", priority: "MEDIUM" });
-      setActiveModal(null);
-      showToast(`Task "${data.description}" assigned successfully`);
-      loadDashboard();
-    } catch (error) {
-      showToast(error.message || "Failed to assign task.");
+      showToast(error.message || `Failed to export ${label}.`);
+    } finally {
+      setExportingReport(null);
     }
   };
 
   // Shortcuts items configuration matching wireframe
   const shortcuts = [
     { id: "detection", label: "Disease Detection", icon: Camera, color: "var(--color-primary)", badge: "AI Ready" },
-    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockItems.length} Low` },
+    { id: "inventory", label: "Inventory", icon: Package, color: "#2563EB", badge: `${lowStockCount} Low` },
     { id: "analytics", label: "State Analytics", icon: BarChart3, color: "#7C3AED", badge: "Live" },
     { id: "tasks", label: "Task Management", icon: CheckSquare, color: "#D97706", badge: `${assignedTasks.length} Active` },
     { id: "attendance", label: "Attendance Tracking", icon: Clock, color: "#059669", badge: "Attendance" },
@@ -478,7 +442,7 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                     <button
                       type="button"
                       className="btn-secondary"
-                      onClick={() => setActiveModal("manageSuppliers")}
+                      onClick={() => onNavigate("suppliers")}
                       style={{
                         justifyContent: "flex-start",
                         width: "100%",
@@ -559,39 +523,55 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                    <div
-                      onClick={() => showToast("Exporting Field Shift & Harvest Report PDF...")}
+                    <button
+                      type="button"
+                      disabled={exportingReport !== null}
+                      onClick={() => handleExportReport("yield", "Daily Field Shift & Harvest Log")}
                       style={{
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
+                        width: "100%",
                         padding: "var(--space-3)",
                         background: "var(--color-bg)",
+                        border: "1px solid transparent",
                         borderRadius: "var(--radius-md)",
-                        cursor: "pointer",
+                        cursor: exportingReport ? "wait" : "pointer",
                         fontSize: "var(--fs-xs)",
+                        color: "var(--color-text-primary)",
+                        opacity: exportingReport && exportingReport !== "yield" ? 0.6 : 1,
                       }}
                     >
-                      <span style={{ fontWeight: "var(--fw-medium)" }}>Daily Field Shift & Harvest Log</span>
+                      <span style={{ fontWeight: "var(--fw-medium)" }}>
+                        {exportingReport === "yield" ? "Exporting PDF..." : "Daily Field Shift & Harvest Log"}
+                      </span>
                       <Download size={14} color="var(--color-primary)" />
-                    </div>
+                    </button>
 
-                    <div
-                      onClick={() => showToast("Exporting Disease Detection Logs...")}
+                    <button
+                      type="button"
+                      disabled={exportingReport !== null}
+                      onClick={() => handleExportReport("block_health", "AI Disease Diagnosis Monthly Log")}
                       style={{
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "space-between",
+                        width: "100%",
                         padding: "var(--space-3)",
                         background: "var(--color-bg)",
+                        border: "1px solid transparent",
                         borderRadius: "var(--radius-md)",
-                        cursor: "pointer",
+                        cursor: exportingReport ? "wait" : "pointer",
                         fontSize: "var(--fs-xs)",
+                        color: "var(--color-text-primary)",
+                        opacity: exportingReport && exportingReport !== "block_health" ? 0.6 : 1,
                       }}
                     >
-                      <span style={{ fontWeight: "var(--fw-medium)" }}>AI Disease Diagnosis Monthly Log</span>
+                      <span style={{ fontWeight: "var(--fw-medium)" }}>
+                        {exportingReport === "block_health" ? "Exporting PDF..." : "AI Disease Diagnosis Monthly Log"}
+                      </span>
                       <Download size={14} color="var(--color-primary)" />
-                    </div>
+                    </button>
                   </div>
                 </div>
 
@@ -601,58 +581,11 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
               <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
                 
                 {/* Card: Low Stocks */}
-                <div className="card">
-                  <div className="flex-between" style={{ marginBottom: "var(--space-3)" }}>
-                    <h3
-                      style={{
-                        fontSize: "var(--fs-md)",
-                        fontWeight: "var(--fw-semibold)",
-                        color: "var(--color-text-primary)",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "var(--space-2)",
-                      }}
-                    >
-                      <AlertTriangle size={18} color="#D97706" />
-                      Low Stocks
-                    </h3>
-                    <span className="badge-warning">{lowStockItems.length} Alerts</span>
-                  </div>
-
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
-                    {lowStockItems.map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          padding: "var(--space-3)",
-                          border: "1px solid #C8E6C9",
-                          borderRadius: "var(--radius-md)",
-                          background: "#EDF7ED",
-                        }}
-                      >
-                        <div className="flex-between" style={{ marginBottom: 4 }}>
-                          <span style={{ fontWeight: "var(--fw-semibold)", fontSize: "var(--fs-xs)", color: "#111827" }}>
-                            {item.item}
-                          </span>
-                          <span className={item.statusClass} style={{ fontSize: "10px" }}>
-                            {item.level}
-                          </span>
-                        </div>
-                        <div className="flex-between" style={{ fontSize: "11px" }}>
-                          <span style={{ color: "#4B5563" }}>Current: <strong style={{ color: "var(--color-danger)" }}>{item.quantity}</strong> (Min: {item.threshold})</span>
-                          <button
-                            type="button"
-                            className="btn-outline"
-                            onClick={() => showToast(`Restock request sent for ${item.item}`)}
-                            style={{ padding: "2px 8px", fontSize: "10px" }}
-                          >
-                            Restock
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <LowStockAlertsCard
+                  onNavigate={onNavigate}
+                  onCountChange={setLowStockCount}
+                  onToast={showToast}
+                />
 
                 {/* Card: Assigned Tasks */}
                 <div className="card">
@@ -720,210 +653,20 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
          MODALS / DIALOGS
          -------------------------------------------------------------------- */}
 
-      {/* 1. Modal: New Worker Registration */}
+      {/* 1. Modal: New Worker Registration (synced with Worker Management) */}
       {activeModal === "newWorker" && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3 style={{ fontSize: "var(--fs-md)", fontWeight: "var(--fw-bold)" }}>New Worker Registration</h3>
-              <button className="btn-icon" onClick={() => setActiveModal(null)}>
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleAddWorker}>
-              <div className="form-group">
-                <label className="form-label">Full Name</label>
-                <input
-                  type="text"
-                  className="input-primary"
-                  placeholder="e.g. Ruwan Jayasuriya"
-                  required
-                  value={newWorkerData.name}
-                  onChange={(e) => setNewWorkerData({ ...newWorkerData, name: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Role</label>
-                <select
-                  className="input-primary"
-                  value={newWorkerData.role}
-                  onChange={(e) => setNewWorkerData({ ...newWorkerData, role: e.target.value })}
-                >
-                  <option value="Field Worker">Field Worker</option>
-                  <option value="Machine Operator">Machine Operator</option>
-                  <option value="Sprayer Specialist">Sprayer Specialist</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Assigned Block</label>
-                <select
-                  className="input-primary"
-                  value={newWorkerData.block}
-                  onChange={(e) => setNewWorkerData({ ...newWorkerData, block: e.target.value })}
-                >
-                  <option value="Block A01">Block A01</option>
-                  <option value="Block A02">Block A02</option>
-                  <option value="Block B01">Block B01</option>
-                  <option value="Block B02">Block B02</option>
-                </select>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn-primary">
-                  Register Worker
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <WorkerProfileForm
+          onClose={() => setActiveModal(null)}
+          onCreated={handleWorkerCreated}
+        />
       )}
 
-      {/* 2. Modal: Assign Tasks To Workers */}
+      {/* 2. Modal: Assign Tasks To Workers (synced with Task Management) */}
       {activeModal === "assignWorker" && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <div className="modal-header">
-              <h3 style={{ fontSize: "var(--fs-md)", fontWeight: "var(--fw-bold)" }}>
-                Assign Task To Workers
-              </h3>
-              <button className="btn-icon" onClick={() => setActiveModal(null)}>
-                <X size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleAssignTask}>
-              <div className="form-group">
-                <label className="form-label">Task Description</label>
-                <input
-                  type="text"
-                  className="input-primary"
-                  placeholder="e.g. Sector B Fungicide Spraying"
-                  required
-                  value={taskData.title}
-                  onChange={(e) => setTaskData({ ...taskData, title: e.target.value })}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Assign To</label>
-                <select
-                  className="input-primary"
-                  required
-                  value={taskData.assignee}
-                  onChange={(e) => setTaskData({ ...taskData, assignee: e.target.value })}
-                >
-                  <option value="">Select Personnel</option>
-                  {workers.map((w) => (
-                    <option key={w.id} value={w.raw_id ?? String(w.id).replace(/\D/g, "")}>
-                      {w.name} ({w.block})
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-group">
-                <label className="form-label">Priority</label>
-                <select
-                  className="input-primary"
-                  value={taskData.priority}
-                  onChange={(e) => setTaskData({ ...taskData, priority: e.target.value })}
-                >
-                  <option value="CRITICAL">High</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Low">Low</option>
-                </select>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn-primary">
-                  Assign Task
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Modal: Manage Suppliers */}
-      {activeModal === "manageSuppliers" && (
-        <div className="modal-backdrop">
-          <div className="modal-card" style={{ maxWidth: 600 }}>
-            <div className="modal-header">
-              <h3 style={{ fontSize: "var(--fs-md)", fontWeight: "var(--fw-bold)" }}>Manage Suppliers List</h3>
-              <button className="btn-icon" onClick={() => setActiveModal(null)}>
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* List existing suppliers */}
-            <div style={{ maxHeight: 220, overflowY: "auto", marginBottom: "var(--space-4)" }}>
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                {suppliers.map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex-between"
-                    style={{
-                      padding: "var(--space-3)",
-                      background: "var(--color-bg)",
-                      borderRadius: "var(--radius-sm)",
-                      fontSize: "var(--fs-xs)",
-                    }}
-                  >
-                    <div>
-                      <div style={{ fontWeight: "var(--fw-semibold)" }}>{s.name}</div>
-                      <div className="text-muted">{s.category} • {s.contact}</div>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-icon"
-                      style={{ color: "var(--color-danger)" }}
-                      onClick={() => handleRemoveSupplier(s.id)}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Form to add supplier */}
-            <form onSubmit={handleAddSupplier} style={{ borderTop: "1px solid var(--color-border)", paddingTop: "var(--space-3)" }}>
-              <h4 style={{ fontSize: "var(--fs-sm)", marginBottom: "var(--space-3)" }}>Add New Supplier</h4>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
-                <div className="form-group">
-                  <label className="form-label">Supplier Name</label>
-                  <input
-                    type="text"
-                    className="input-primary"
-                    placeholder="Company Name"
-                    required
-                    value={newSupplierData.name}
-                    onChange={(e) => setNewSupplierData({ ...newSupplierData, name: e.target.value })}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Category</label>
-                  <input
-                    type="text"
-                    className="input-primary"
-                    placeholder="e.g. Fertilizer"
-                    value={newSupplierData.category}
-                    onChange={(e) => setNewSupplierData({ ...newSupplierData, category: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="modal-footer">
-                <button type="button" className="btn-secondary" onClick={() => setActiveModal(null)}>
-                  Close
-                </button>
-                <button type="submit" className="btn-primary">
-                  Add Supplier
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <CreateTaskModal
+          onClose={() => setActiveModal(null)}
+          onSubmit={handleTaskCreated}
+        />
       )}
     </div>
   );
