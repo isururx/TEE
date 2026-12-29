@@ -50,15 +50,17 @@ function getStoredUser() {
         "Staff";
       return {
         name,
+        email: parsed.email || "",
         role,
         initials: parsed.initials || toInitials(name),
+        profile_image: parsed.profile_image || null,
       };
     }
   } catch {
     // ignore invalid JSON in storage
   }
   const directRole = localStorage.getItem("user_role") || localStorage.getItem("role") || "Staff";
-  return { name: "User", role: directRole, initials: "U" };
+  return { name: "User", email: "", role: directRole, initials: "U", profile_image: null };
 }
 
 export function clearAuthSession() {
@@ -130,8 +132,10 @@ export default function Header({
       : user && user.name
         ? {
             name: user.name,
+            email: user.email || storedUser.email || "",
             role: user.role || storedUser.role,
             initials: user.initials || toInitials(user.name),
+            profile_image: user.profile_image || storedUser.profile_image || null,
           }
         : storedUser;
 
@@ -254,7 +258,21 @@ export default function Header({
             style={{ cursor: "pointer" }}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            <div className="avatar avatar-md">{activeUser.initials}</div>
+            <div className="avatar avatar-md" style={{ overflow: "hidden" }}>
+              {activeUser.profile_image ? (
+                <img
+                  src={
+                    activeUser.profile_image.startsWith("http")
+                      ? activeUser.profile_image
+                      : `${API_BASE_URL}${activeUser.profile_image}`
+                  }
+                  alt={activeUser.name}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                />
+              ) : (
+                activeUser.initials
+              )}
+            </div>
             <ChevronDown size={16} color="var(--color-text-secondary)" />
           </div>
 
