@@ -133,10 +133,10 @@ export default function ImageUploadPage({
               </div>
             </div>
           </main>
-
-          <Footer />
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

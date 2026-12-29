@@ -657,10 +657,10 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
               </div>
             </div>
           </main>
-
-          <Footer />
         </div>
       </div>
+
+      <Footer />
 
       {/* 1. Register Stock Movement Modal */}
       {activeModal === "addItems" && (

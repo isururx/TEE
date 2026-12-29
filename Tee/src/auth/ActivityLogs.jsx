@@ -529,11 +529,11 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
               </div>
             </div>
           </main>
-
-          {/* ── Shared Footer ── */}
-          <Footer />
         </div>
       </div>
+
+      {/* ── Shared Footer ── */}
+      <Footer />
 
       {/* ── Detail Modal ── */}
       {viewLog && <DetailModal log={viewLog} onClose={() => setViewLog(null)} />}
