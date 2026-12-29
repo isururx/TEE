@@ -309,9 +309,10 @@ export default function UserProfile({ onNavigate = () => { } }) {
           {/* Profile Container */}
           <div style={{ maxWidth: 1024, margin: "0 auto", padding: "0 var(--space-6)" }}>
             {/* Avatar & Edit Action */}
-            <div className="flex-between" style={{ alignItems: "flex-end", marginTop: -70, marginBottom: "var(--space-8)", flexWrap: "wrap", gap: "var(--space-4)" }}>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-5)" }}>
+            <div className="flex-between" style={{ alignItems: "flex-end", marginTop: -60, marginBottom: "var(--space-8)", flexWrap: "wrap", gap: "var(--space-4)" }}>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-4)", flexWrap: "wrap", minWidth: 0 }}>
                 <div
+                  className="profile-avatar-circle"
                   onClick={() => {
                     if (user.profile_image) setIsAvatarModalOpen(true);
                   }}
@@ -374,7 +375,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+              <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
                 <button
                   type="button"
                   className="btn-secondary"

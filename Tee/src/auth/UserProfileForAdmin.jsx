@@ -245,8 +245,9 @@ export default function UserProfileForAdmin({ onNavigate = () => { } }) {
               }}
             >
               {/* Avatar & Name */}
-              <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-5)" }}>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-4)", flexWrap: "wrap", minWidth: 0 }}>
                 <div
+                  className="profile-avatar-circle"
                   style={{
                     width: 140,
                     height: 140,

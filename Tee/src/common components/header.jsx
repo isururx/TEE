@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Bell, Search, ChevronDown, User, Settings, LogOut, Moon, Sun } from "lucide-react";
+import { Bell, Search, ChevronDown, User, Settings, LogOut, Moon, Sun, Menu } from "lucide-react";
 import { API_BASE_URL, getAuthHeaders, clearStoredAuthSession } from "../services/authFetch.js";
 
 const THEME_KEY = "tee-theme";
@@ -158,8 +158,7 @@ export default function Header({
 
   return (
     <header
-      className="flex-between"
-      
+      className="flex-between app-header"
       style={{
         height: "var(--topbar-height)",
         padding: "0 var(--space-6)",
@@ -168,22 +167,33 @@ export default function Header({
         position: "sticky",
         top: 0,
         zIndex: "var(--z-sticky)",
+        gap: "var(--space-3)",
       }}
     >
-      {/* Left: breadcrumbs */}
-      <div className="breadcrumbs">
-        {crumbs.map((c) => (
-          <React.Fragment key={c.label}>
-            <a href={c.href}>{c.label}</a>
-            <span>/</span>
-          </React.Fragment>
-        ))}
-        <span className="current">{title}</span>
+      {/* Left: mobile menu button + breadcrumbs */}
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", minWidth: 0, flex: 1 }}>
+        <button
+          type="button"
+          className="btn-icon mobile-menu-btn"
+          aria-label="Toggle navigation menu"
+          onClick={() => window.dispatchEvent(new CustomEvent("tee-toggle-sidebar"))}
+        >
+          <Menu size={20} />
+        </button>
+        <div className="breadcrumbs" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {crumbs.map((c) => (
+            <React.Fragment key={c.label}>
+              <a href={c.href}>{c.label}</a>
+              <span>/</span>
+            </React.Fragment>
+          ))}
+          <span className="current">{title}</span>
+        </div>
       </div>
 
       {/* Right: search, notifications, avatar */}
-      <div className="flex-center gap-md">
-        <div className="input-search" style={{ width: 220 }}>
+      <div className="flex-center gap-sm" style={{ flexShrink: 0 }}>
+        <div className="input-search header-search">
           <Search size={16} />
           <input
             placeholder="Search..."
