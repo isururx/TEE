@@ -34,6 +34,7 @@ export default function TwoStepVerification({
   const [success, setSuccess] = useState("");
   const [resendTimer, setResendTimer] = useState(300);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [autoSubmitBlocked, setAutoSubmitBlocked] = useState(false);
   const [verificationMethod, setVerificationMethod] = useState(localStorage.getItem("verification_method") || "email");
   const [maskedPhone, setMaskedPhone] = useState(localStorage.getItem("verification_phone") || "No phone number configured");
   const [showMethodModal, setShowMethodModal] = useState(false);
@@ -93,6 +94,12 @@ export default function TwoStepVerification({
     if (value && index < 5) {
       inputRefs[index + 1]?.current?.focus();
     }
+
+    const joined = newOtp.join("");
+    if (joined.length === 6 && !autoSubmitBlocked && !isVerifying && resendTimer > 0) {
+      setAutoSubmitBlocked(true);
+      verifyOtpCode(joined);
+    }
   };
 
   // Handle Backspace & Arrow navigation
@@ -120,14 +127,14 @@ export default function TwoStepVerification({
       setOtp(digits);
       inputRefs[5]?.current?.focus();
       setError("");
+      if (!autoSubmitBlocked && !isVerifying && resendTimer > 0) {
+        setAutoSubmitBlocked(true);
+        verifyOtpCode(pastedData);
+      }
     }
   };
 
-  // Handle Submit / Login verification
-  const handleLogin = async (e) => {
-    e?.preventDefault();
-    const code = otp.join("");
-
+  const verifyOtpCode = async (code) => {
     if (code.length < 6) {
       setError("Please enter all 6 digits of the verification code.");
       return;
@@ -197,6 +204,12 @@ export default function TwoStepVerification({
     }
   };
 
+  // Handle Submit / Login verification via button click
+  const handleLogin = async (e) => {
+    e?.preventDefault();
+    await verifyOtpCode(otp.join(""));
+  };
+
   const switchVerificationMethod = async (method, label) => {
     const challengeId = sessionStorage.getItem("login_challenge_id");
     if (!challengeId) {
@@ -218,6 +231,7 @@ export default function TwoStepVerification({
       localStorage.setItem("verification_phone", data.masked_phone || maskedPhone);
       localStorage.setItem("verification_email", data.masked_email || email);
       setOtp(["", "", "", "", "", ""]);
+      setAutoSubmitBlocked(false);
       setResendTimer(300);
       setShowMethodModal(false);
       setSuccess(`A new verification code was sent using ${label}.`);
@@ -243,8 +257,10 @@ export default function TwoStepVerification({
         method: "POST",
         body: JSON.stringify({ challenge_id: challengeId, method: verificationMethod }),
       });
+      setAutoSubmitBlocked(false);
 
       setOtp(["", "", "", "", "", ""]);
+      setAutoSubmitBlocked(false);
       setResendTimer(300);
       setResendPopup(
         `A new verification code has been sent to your ${verificationMethod === "email" ? "email" : "phone"}.`
