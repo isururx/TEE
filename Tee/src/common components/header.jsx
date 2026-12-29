@@ -258,7 +258,7 @@ export default function Header({
             style={{ cursor: "pointer" }}
             onClick={() => setMenuOpen((v) => !v)}
           >
-            <div className="avatar avatar-md" style={{ overflow: "hidden" }}>
+            <div className="avatar avatar-md" style={{ overflow: "hidden", flexShrink: 0 }}>
               {activeUser.profile_image ? (
                 <img
                   src={
@@ -272,6 +272,55 @@ export default function Header({
               ) : (
                 activeUser.initials
               )}
+            </div>
+            <div
+              className="header-user-meta"
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                lineHeight: 1.2,
+                textAlign: "left",
+                maxWidth: 180,
+              }}
+            >
+              <span
+                style={{
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                  color: "var(--color-text-primary)",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {activeUser.name}
+              </span>
+              {activeUser.email && (
+                <span
+                  className="text-muted"
+                  style={{
+                    fontSize: "0.7rem",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {activeUser.email}
+                </span>
+              )}
+              <span
+                style={{
+                  fontSize: "0.68rem",
+                  fontWeight: 600,
+                  color: "var(--color-primary)",
+                  textTransform: "capitalize",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {activeUser.role}
+              </span>
             </div>
             <ChevronDown size={16} color="var(--color-text-secondary)" />
           </div>
