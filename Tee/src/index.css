@@ -199,6 +199,22 @@ html.dark,
     cursor: pointer;
   }
 
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  [role="button"],
+  a[href],
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  input[type="button"],
+  summary {
+    cursor: pointer;
+  }
+
   input, textarea, select, button {
     font-family: inherit;
     font-size: inherit;
@@ -1132,6 +1148,8 @@ html.dark,
     border-radius: var(--radius-sm);
     font-size: var(--fs-sm);
     color: var(--color-text-primary);
+    cursor: pointer;
+    user-select: none;
     transition: background-color var(--transition-fast);
   }
 
