@@ -183,8 +183,8 @@ export default function UserProfileForAdmin({ onNavigate = () => { } }) {
   const statusItems = [
     { label: "Role", value: user.role },
     { label: "Employee ID", value: user.employeeId },
-    { label: "Joined", value: user.joined },
-    { label: "Tenture", value: user.tenure },
+    { label: "Joined", value: user.joined || "—" },
+    { label: "Tenure", value: user.tenure || "—" },
   ];
 
   const contactItems = [

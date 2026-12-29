@@ -245,8 +245,8 @@ export default function UserProfile({ onNavigate = () => { } }) {
   const statusItems = [
     { label: "Role", value: user.role },
     { label: "Employee ID", value: user.employeeId },
-    { label: "Joined", value: user.joined || "Jan 2021" },
-    { label: "Tenure", value: user.tenure || "3 years" },
+    { label: "Joined", value: user.joined || "—" },
+    { label: "Tenure", value: user.tenure || "—" },
   ];
 
   const contactItems = [
