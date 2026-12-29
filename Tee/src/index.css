@@ -1310,14 +1310,15 @@ html.dark,
     .sidebar {
       position: fixed;
       left: -100%;
-      top: 0;
+      top: var(--topbar-height);
       bottom: 0;
       width: var(--sidebar-width);
       min-width: var(--sidebar-width);
       padding: var(--space-4) var(--space-3);
       border-right: 1px solid var(--color-border);
-      height: auto !important;
-      max-height: none !important;
+      height: calc(100dvh - var(--topbar-height)) !important;
+      max-height: calc(100dvh - var(--topbar-height)) !important;
+      box-sizing: border-box;
       opacity: 1;
       pointer-events: auto;
       transition: left var(--transition-slow);
@@ -1328,7 +1329,10 @@ html.dark,
     }
     .sidebar-backdrop {
       position: fixed;
-      inset: 0;
+      top: var(--topbar-height);
+      left: 0;
+      right: 0;
+      bottom: 0;
       background: rgba(15, 23, 42, 0.45);
       z-index: 940;
     }
