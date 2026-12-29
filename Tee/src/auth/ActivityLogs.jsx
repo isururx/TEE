@@ -164,7 +164,6 @@ function DetailModal({ log, onClose }) {
             ["Module", log.module],
             ["Description", log.description],
             ["Date & Time", log.timestamp],
-            ["Details", log.extra],
           ].map(([label, val]) => (
             <div key={label} className="flex-between" style={{ padding: "10px 0", borderBottom: "1px solid var(--color-border)", alignItems: "flex-start", gap: "var(--space-3)" }}>
               <span className="label-text" style={{ flexShrink: 0, width: 120 }}>{label}</span>
@@ -261,9 +260,22 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
     setStatusFilter("All Status"); setCurrentPage(1);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     setExportMsg("Generating PDF…");
-    setTimeout(() => setExportMsg("PDF exported successfully!"), 1200);
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/activity-logs/export`);
+      if (!res.ok) throw new Error("Failed to export PDF");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "activity_logs.pdf";
+      a.click();
+      URL.revokeObjectURL(url);
+      setExportMsg("PDF exported successfully!");
+    } catch {
+      setExportMsg("Failed to export PDF.");
+    }
     setTimeout(() => setExportMsg(""), 3000);
   };
 
@@ -318,7 +330,7 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
                 gap: "var(--space-4)", marginBottom: "var(--space-6)",
               }}>
                 {STATS.map(({ label, sub, icon: Icon, iconBg, iconColor }, idx) => (
-                  <div key={label} className="card hover-lift" style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", padding: "var(--space-5)" }}>
+                  <div key={label} className="card hover-lift" style={{ display: "flex", alignItems: "center", gap: "var(--space-4)", padding: "var(--space-5)", borderRadius: "12px", borderTop: `3px solid ${iconColor}` }}>
                     <div style={{
                       width: 48, height: 48, borderRadius: "var(--radius-md)",
                       background: iconBg, flexShrink: 0,
@@ -373,9 +385,6 @@ export default function ActivityLogs({ onNavigate = () => { } }) {
                   <div className="flex-center gap-xs" style={{ marginLeft: "auto", alignSelf: "flex-end" }}>
                     <button className="btn-ghost" onClick={resetFilters}>
                       <RefreshCw size={13} /> Reset
-                    </button>
-                    <button className="btn-secondary">
-                      <Filter size={13} /> Filter
                     </button>
                   </div>
                 </div>
