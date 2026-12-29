@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Clock, KeyRound, Leaf, Mail, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Clock, Eye, EyeOff, KeyRound, Leaf, Mail, ShieldCheck } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
 
@@ -11,6 +11,8 @@ export default function ForgotPassword({ onNavigate = () => {} }) {
   const [resetToken, setResetToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -345,9 +347,19 @@ export default function ForgotPassword({ onNavigate = () => {} }) {
           {step === "password" && (
             <form onSubmit={handleResetPassword} className="flex-col" style={{ gap: "var(--space-4)" }}>
               <label style={labelStyle} htmlFor="new-password">New password</label>
-              <input id="new-password" type="password" required autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Enter new password" style={inputStyle} />
+              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                <input id="new-password" type={showNewPassword ? "text" : "password"} required autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Enter new password" style={{ ...inputStyle, paddingRight: 40 }} />
+                <button type="button" onClick={() => setShowNewPassword((p) => !p)} aria-label={showNewPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 12, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}>
+                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               <label style={labelStyle} htmlFor="confirm-password">Confirm new password</label>
-              <input id="confirm-password" type="password" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" style={inputStyle} />
+              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                <input id="confirm-password" type={showConfirmPassword ? "text" : "password"} required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" style={{ ...inputStyle, paddingRight: 40 }} />
+                <button type="button" onClick={() => setShowConfirmPassword((p) => !p)} aria-label={showConfirmPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 12, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}>
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               <button className="btn-primary" type="submit" disabled={loading} style={{ width: "100%", justifyContent: "center" }}>{loading ? "Updating password..." : "Reset password"}</button>
             </form>
           )}
