@@ -584,7 +584,15 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
               }}
             >
               {/* ---- Panel 1: Login ---- */}
-              <div style={{ width: "50%", paddingRight: "2px", boxSizing: "border-box" }}>
+              <div
+                style={{
+                  width: "50%",
+                  paddingRight: "2px",
+                  boxSizing: "border-box",
+                  height: isRegister ? 0 : "auto",
+                  overflow: isRegister ? "hidden" : "visible",
+                }}
+              >
                 <form onSubmit={handleLogin} className="flex-col" style={{ textAlign: "left", gap: "var(--space-4)" }}>
                   {successMessage && (
                     <div className="alert alert-success" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
@@ -676,7 +684,15 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
               </div>
 
               {/* ---- Panel 2: Create Account ---- */}
-              <div style={{ width: "50%", paddingLeft: "2px", boxSizing: "border-box" }}>
+              <div
+                style={{
+                  width: "50%",
+                  paddingLeft: "2px",
+                  boxSizing: "border-box",
+                  height: isRegister ? "auto" : 0,
+                  overflow: isRegister ? "visible" : "hidden",
+                }}
+              >
                 {pendingRegEmail ? (
                   <form onSubmit={handleVerifyRegistrationOtp} className="flex-col" style={{ textAlign: "left", gap: "var(--space-4)" }}>
                     {registerInfo && (
