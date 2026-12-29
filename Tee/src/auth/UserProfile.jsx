@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Pencil, Phone, MapPin, Mail, ArrowLeft, Camera, Lock, Eye, EyeOff, X } from "lucide-react";
+import { Pencil, Phone, MapPin, Mail, ArrowLeft, Camera, Lock, Eye, EyeOff, X, Trash2 } from "lucide-react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
@@ -63,6 +63,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
     return initialProfile;
   });
   const [isEditing, setIsEditing] = useState(false);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [isPwModalOpen, setIsPwModalOpen] = useState(false);
   const [pwForm, setPwForm] = useState({ new_password: "", confirm_password: "" });
   const [showPw, setShowPw] = useState({ next: false, confirm: false });
@@ -162,7 +163,39 @@ export default function UserProfile({ onNavigate = () => { } }) {
       if (res.ok) {
         const data = await res.json();
         setUser((prev) => ({ ...prev, profile_image: data.profile_image }));
+        try {
+          const stored = localStorage.getItem("user");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            localStorage.setItem("user", JSON.stringify({ ...parsed, profile_image: data.profile_image }));
+            window.dispatchEvent(new Event("tee-user-updated"));
+          }
+        } catch {}
         setProfileMsg("Profile photo updated!");
+        setTimeout(() => setProfileMsg(""), 3000);
+      }
+    } catch {}
+  };
+
+  const handleAvatarRemove = async () => {
+    const uid = user.id || getActiveUserId();
+    if (!uid) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/users/${uid}/avatar`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setUser((prev) => ({ ...prev, profile_image: null }));
+        try {
+          const stored = localStorage.getItem("user");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            localStorage.setItem("user", JSON.stringify({ ...parsed, profile_image: null }));
+            window.dispatchEvent(new Event("tee-user-updated"));
+          }
+        } catch {}
+        setIsAvatarModalOpen(false);
+        setProfileMsg("Profile photo removed!");
         setTimeout(() => setProfileMsg(""), 3000);
       }
     } catch {}
@@ -273,6 +306,10 @@ export default function UserProfile({ onNavigate = () => { } }) {
             <div className="flex-between" style={{ alignItems: "flex-end", marginTop: -70, marginBottom: "var(--space-8)", flexWrap: "wrap", gap: "var(--space-4)" }}>
               <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-5)" }}>
                 <div
+                  onClick={() => {
+                    if (user.profile_image) setIsAvatarModalOpen(true);
+                  }}
+                  title={user.profile_image ? "Click to view or remove photo" : undefined}
                   style={{
                     position: "relative",
                     width: 140,
@@ -289,6 +326,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
                     color: "#FFFFFF",
                     userSelect: "none",
                     overflow: "hidden",
+                    cursor: user.profile_image ? "pointer" : "default",
                   }}
                 >
                   {user.profile_image ? (
@@ -302,6 +340,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
                   )}
                   <label
                     title="Upload Profile Photo"
+                    onClick={(e) => e.stopPropagation()}
                     style={{
                       position: "absolute",
                       bottom: 6,
@@ -400,6 +439,56 @@ export default function UserProfile({ onNavigate = () => { } }) {
         initialData={user}
         onSave={handleSave}
       />
+
+      {/* ---- Profile Photo Preview & Remove Modal ---- */}
+      {isAvatarModalOpen && user.profile_image && (
+        <div className="modal-backdrop" onClick={() => setIsAvatarModalOpen(false)}>
+          <div className="modal-card" style={{ maxWidth: 420, textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ marginBottom: 16 }}>
+              <h2 className="section-title" style={{ margin: 0 }}>Profile Photo</h2>
+              <button type="button" className="btn-icon" onClick={() => setIsAvatarModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 18 }}>
+              <img
+                src={user.profile_image.startsWith("http") ? user.profile_image : `${API_BASE_URL}${user.profile_image}`}
+                alt={user.name}
+                style={{
+                  width: 240,
+                  height: 240,
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                  border: "4px solid var(--color-primary)",
+                  boxShadow: "var(--shadow-card)",
+                }}
+              />
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
+              <label className="btn-secondary" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Camera size={15} /> Change Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    handleAvatarUpload(e);
+                    setIsAvatarModalOpen(false);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ background: "#DC2626", borderColor: "#DC2626", display: "inline-flex", alignItems: "center", gap: 6 }}
+                onClick={handleAvatarRemove}
+              >
+                <Trash2 size={15} /> Remove Photo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ---- Change Password Modal ---- */}
       {isPwModalOpen && (
