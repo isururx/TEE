@@ -174,7 +174,7 @@ export default function Header({
         gap: "var(--space-3)",
       }}
     >
-      {/* Left: mobile menu button + breadcrumbs */}
+      {/* Left: mobile/sidebar menu button */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", minWidth: 0, flex: 1 }}>
         <button
           type="button"
@@ -184,15 +184,6 @@ export default function Header({
         >
           <Menu size={20} />
         </button>
-        <div className="breadcrumbs" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {crumbs.map((c) => (
-            <React.Fragment key={c.label}>
-              <a href={c.href}>{c.label}</a>
-              <span>/</span>
-            </React.Fragment>
-          ))}
-          <span className="current">{title}</span>
-        </div>
       </div>
 
       {/* Right: search, notifications, avatar */}
