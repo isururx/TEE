@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { X, Check } from "lucide-react";
 
 /* Reusable Modal Input Field Component matching index.css */
-function ModalInput({ label, type = "text", value, onChange, placeholder = "", required = true }) {
+function ModalInput({ label, type = "text", value, onChange, placeholder = "", required = false }) {
   return (
     <div className="form-group" style={{ marginBottom: 0 }}>
       <label className="form-label">{label}</label>
@@ -44,10 +44,12 @@ export default function EditProfileModal({
     email: "",
     ...initialData,
   });
+  const [formError, setFormError] = useState("");
 
   // Sync state whenever modal is opened or initialData changes
   useEffect(() => {
     if (isOpen && initialData) {
+      setFormError("");
       setFormData({
         name: initialData.name || "",
         phone: initialData.phone || "",
@@ -61,12 +63,23 @@ export default function EditProfileModal({
   if (!isOpen) return null;
 
   const handleChange = (field) => (e) => {
+    setFormError("");
     setFormData((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSave(formData);
+    const emailTrimmed = (formData.email || "").trim();
+    const phoneTrimmed = (formData.phone || "").trim();
+    if (emailTrimmed && !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailTrimmed)) {
+      setFormError("Please enter a valid email address with a domain (e.g., name@example.com).");
+      return;
+    }
+    if (phoneTrimmed && !/^\d{10}$/.test(phoneTrimmed)) {
+      setFormError("Phone number must be exactly 10 digits.");
+      return;
+    }
+    onSave({ ...formData, email: emailTrimmed, phone: phoneTrimmed });
     onClose();
   };
 
@@ -90,11 +103,16 @@ export default function EditProfileModal({
 
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="flex-col gap-sm">
+          {formError && (
+            <div style={{ color: "#DC2626", fontSize: "0.85rem", marginBottom: 4 }}>
+              {formError}
+            </div>
+          )}
           <ModalInput
-            label="Full Name"
+            label="Username"
             value={formData.name}
             onChange={handleChange("name")}
-            placeholder="Enter full name"
+            placeholder="Enter username"
           />
           <ModalInput
             label="Phone"
@@ -107,7 +125,8 @@ export default function EditProfileModal({
             label="Address"
             value={formData.address}
             onChange={handleChange("address")}
-            placeholder="Enter address"
+            placeholder="Enter address (optional)"
+            required={false}
           />
           <ModalInput
             label="Email"

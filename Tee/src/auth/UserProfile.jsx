@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Pencil, Phone, MapPin, Mail, ArrowLeft, Camera, Lock, X } from "lucide-react";
+import { Pencil, Phone, MapPin, Mail, ArrowLeft, Camera, Lock, Eye, EyeOff, X } from "lucide-react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
@@ -64,7 +64,8 @@ export default function UserProfile({ onNavigate = () => { } }) {
   });
   const [isEditing, setIsEditing] = useState(false);
   const [isPwModalOpen, setIsPwModalOpen] = useState(false);
-  const [pwForm, setPwForm] = useState({ current_password: "", new_password: "", confirm_password: "" });
+  const [pwForm, setPwForm] = useState({ new_password: "", confirm_password: "" });
+  const [showPw, setShowPw] = useState({ next: false, confirm: false });
   const [pwMsg, setPwMsg] = useState("");
   const [pwErr, setPwErr] = useState("");
   const [profileMsg, setProfileMsg] = useState("");
@@ -100,7 +101,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
         ...data,
         initials,
         phone: data.phone_num || prev.phone,
-        address: data.address || prev.address,
+        address: data.address ?? "",
       }));
     } catch {
       // ignore network error
@@ -186,7 +187,6 @@ export default function UserProfile({ onNavigate = () => { } }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          current_password: pwForm.current_password,
           new_password: pwForm.new_password,
         }),
       });
@@ -196,7 +196,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
         return;
       }
       setPwMsg("Password updated successfully!");
-      setPwForm({ current_password: "", new_password: "", confirm_password: "" });
+      setPwForm({ new_password: "", confirm_password: "" });
       setTimeout(() => setIsPwModalOpen(false), 1200);
     } catch {
       setPwErr("Network error while updating password.");
@@ -415,36 +415,48 @@ export default function UserProfile({ onNavigate = () => { } }) {
             {pwMsg && <div style={{ color: "#16A34A", marginBottom: 10, fontSize: "0.85rem" }}>{pwMsg}</div>}
             <form onSubmit={handleChangePassword} className="flex-col gap-sm">
               <div className="form-group">
-                <label className="form-label">Current Password</label>
-                <input
-                  type="password"
-                  className="input-primary"
-                  required
-                  value={pwForm.current_password}
-                  onChange={(e) => setPwForm((p) => ({ ...p, current_password: e.target.value }))}
-                />
-              </div>
-              <div className="form-group">
                 <label className="form-label">New Password</label>
-                <input
-                  type="password"
-                  className="input-primary"
-                  required
-                  minLength={6}
-                  value={pwForm.new_password}
-                  onChange={(e) => setPwForm((p) => ({ ...p, new_password: e.target.value }))}
-                />
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <input
+                    type={showPw.next ? "text" : "password"}
+                    className="input-primary"
+                    required
+                    minLength={6}
+                    value={pwForm.new_password}
+                    onChange={(e) => setPwForm((p) => ({ ...p, new_password: e.target.value }))}
+                    style={{ width: "100%", paddingRight: 38 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((p) => ({ ...p, next: !p.next }))}
+                    aria-label={showPw.next ? "Hide password" : "Show password"}
+                    style={{ position: "absolute", right: 10, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}
+                  >
+                    {showPw.next ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label">Confirm New Password</label>
-                <input
-                  type="password"
-                  className="input-primary"
-                  required
-                  minLength={6}
-                  value={pwForm.confirm_password}
-                  onChange={(e) => setPwForm((p) => ({ ...p, confirm_password: e.target.value }))}
-                />
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <input
+                    type={showPw.confirm ? "text" : "password"}
+                    className="input-primary"
+                    required
+                    minLength={6}
+                    value={pwForm.confirm_password}
+                    onChange={(e) => setPwForm((p) => ({ ...p, confirm_password: e.target.value }))}
+                    style={{ width: "100%", paddingRight: 38 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((p) => ({ ...p, confirm: !p.confirm }))}
+                    aria-label={showPw.confirm ? "Hide password" : "Show password"}
+                    style={{ position: "absolute", right: 10, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}
+                  >
+                    {showPw.confirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 12 }}>
                 <button type="button" className="btn-secondary" onClick={() => setIsPwModalOpen(false)}>
