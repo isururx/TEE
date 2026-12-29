@@ -380,7 +380,7 @@ const InventoryManagement = ({ onNavigate = () => {} }) => {
   };
 
   return (
-    <div style={{ background: "var(--color-bg)", minHeight: "100vh" }}>
+    <div className="flex-col" style={{ background: "var(--color-bg)", minHeight: "100vh" }}>
       <Header
         title="Inventory"
         crumbs={[{ label: "Home", href: "#" }, { label: "Inventory", href: "#" }]}
