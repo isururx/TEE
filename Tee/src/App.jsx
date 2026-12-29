@@ -29,6 +29,7 @@ import InventoryManagement from "./Inventory/inventory_management.jsx";
 import SupplierManagement from "./Inventory/supplier_management.jsx";
 import ActivityLogs from "./auth/ActivityLogs.jsx";
 import Settings from "./auth/Settings.jsx";
+import Notifications from "./common components/Notifications.jsx";
 import NotFound from "./common components/NotFound.jsx";
 import WorkerManagement from "./worker_block/worker_management.jsx";
 import WorkerMyTasks from "./worker_block/WorkerMyTasks.jsx";
@@ -90,6 +91,7 @@ const PAGE_ROUTE_MAP = {
   activityLogs: "/activity-logs",
   "activity-logs": "/activity-logs",
   logs: "/activity-logs",
+  notifications: "/notifications",
 };
 
 const PUBLIC_PATHS = new Set([
@@ -347,6 +349,14 @@ function App() {
         element={
           <RequireAuth allowedRoles={ALL_ROLES}>
             <UserProfile onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <RequireAuth allowedRoles={ALL_ROLES}>
+            <Notifications onNavigate={handleNavigate} />
           </RequireAuth>
         }
       />

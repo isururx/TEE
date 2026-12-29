@@ -260,6 +260,35 @@ export default function Header({
               <div className="notification-item">
                 Supplier delivery confirmed
               </div>
+              <div
+                style={{
+                  borderTop: "1px solid var(--color-border)",
+                  marginTop: "var(--space-2)",
+                  paddingTop: "var(--space-2)",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen(false);
+                    window.dispatchEvent(new CustomEvent("tee-navigate", { detail: "notifications" }));
+                  }}
+                  style={{
+                    width: "100%",
+                    background: "transparent",
+                    border: "none",
+                    padding: "6px 8px",
+                    borderRadius: "var(--radius-sm)",
+                    fontSize: "0.8rem",
+                    fontWeight: 600,
+                    color: "var(--color-primary)",
+                    textAlign: "center",
+                    cursor: "pointer",
+                  }}
+                >
+                  View all notifications
+                </button>
+              </div>
             </div>
           )}
         </div>
