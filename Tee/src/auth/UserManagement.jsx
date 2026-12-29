@@ -10,6 +10,7 @@ import {
   PauseCircle,
   Ban,
   Eye,
+  EyeOff,
   X,
   Shield,
   ChevronLeft,
@@ -72,10 +73,10 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
   // Modals
   const [showAddModal, setShowAddModal] = useState(false);
-  const [showBulkModal, setShowBulkModal] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalError, setModalError] = useState("");
+  const [showSinglePassword, setShowSinglePassword] = useState(false);
 
   // Single user form
   const [singleForm, setSingleForm] = useState({
@@ -86,12 +87,6 @@ export default function UserManagement({ onNavigate = () => {} }) {
     password: "",
     status: "active",
   });
-
-  // Bulk CSV text
-  const [bulkCsvText, setBulkCsvText] = useState(
-    "name,email,password,role,phone_num,status\n"
-  );
-  const [bulkResult, setBulkResult] = useState(null);
 
   const currentUserId = useMemo(() => {
     try {
@@ -209,8 +204,18 @@ export default function UserManagement({ onNavigate = () => {} }) {
   const handleCreateSingleUser = async (e) => {
     e.preventDefault();
     setModalError("");
-    if (!singleForm.name.trim() || !singleForm.email.trim() || singleForm.password.length < 6) {
+    const emailTrimmed = singleForm.email.trim();
+    const phoneTrimmed = singleForm.phone_num.trim();
+    if (!singleForm.name.trim() || !emailTrimmed || singleForm.password.length < 6) {
       setModalError("Name, valid email, and password (min 6 chars) are required.");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailTrimmed)) {
+      setModalError("Please enter a valid email address with a domain (e.g., name@example.com).");
+      return;
+    }
+    if (phoneTrimmed && !/^\d{10}$/.test(phoneTrimmed)) {
+      setModalError("Phone number must be exactly 10 digits.");
       return;
     }
     setIsSubmitting(true);
@@ -267,60 +272,6 @@ export default function UserManagement({ onNavigate = () => {} }) {
     });
   };
 
-  const handleBulkCsvFile = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setBulkCsvText(reader.result);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const handleDownloadSampleCsv = () => {
-    const sample =
-      "name,email,password,role,phone_num,status\n" +
-      "kamal_perera,kamal@tee.lk,TempPass123,Worker,0771234567,active\n" +
-      "nimal_silva,nimal@tee.lk,TempPass123,Supervisor,0719876543,active\n";
-    const blob = new Blob([sample], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "bulk_users_template.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleBulkSubmit = async (e) => {
-    e.preventDefault();
-    setModalError("");
-    setBulkResult(null);
-    const parsed = parseCsvToUsers(bulkCsvText).filter((u) => u.name && u.email && u.password);
-    if (!parsed.length) {
-      setModalError("Please provide at least one valid row: name,email,password,role,phone_num,status");
-      return;
-    }
-    setIsSubmitting(true);
-    try {
-      const res = await authFetch(`${API_BASE_URL}/api/users/bulk`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ users: parsed }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || "Bulk upload failed.");
-      setBulkResult(data);
-      showToast(`Created ${data.created_count} user(s).`);
-      await loadUsers();
-    } catch (err) {
-      setModalError(err.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const handleConfirmDeactivate = async () => {
     if (!deactivateTarget) return;
     setIsSubmitting(true);
@@ -362,11 +313,10 @@ export default function UserManagement({ onNavigate = () => {} }) {
                   User Management
                 </h1>
                 <p className="text-muted" style={{ margin: "4px 0 0" }}>
-                  Manage system users, approve pending accounts, assign roles, and add users individually or in bulk.
+                  Manage system users, approve pending accounts, assign roles, and add new users.
                 </p>
               </div>
 
-              {/* Two buttons aligned horizontally on the right */}
               <div style={{ display: "flex", flexDirection: "row", gap: "var(--space-3)", alignItems: "center", flexWrap: "wrap" }}>
                 <button
                   type="button"
@@ -379,19 +329,6 @@ export default function UserManagement({ onNavigate = () => {} }) {
                 >
                   <UserPlus size={16} />
                   Add User
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}
-                  onClick={() => {
-                    setModalError("");
-                    setBulkResult(null);
-                    setShowBulkModal(true);
-                  }}
-                >
-                  <Upload size={16} />
-                  Bulk Add Users
                 </button>
               </div>
             </div>
@@ -429,7 +366,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
                 gap: "var(--space-4)",
               }}
             >
@@ -478,6 +415,38 @@ export default function UserManagement({ onNavigate = () => {} }) {
                 </div>
                 <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: 6, color: "#D97706" }}>
                   {summary.pending}
+                </div>
+              </div>
+
+              <div
+                className="card"
+                style={{ padding: "var(--space-4)", cursor: "pointer" }}
+                onClick={() => setStatusFilter("hold")}
+              >
+                <div className="flex-between">
+                  <span className="text-muted" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                    Hold Users
+                  </span>
+                  <UserX size={20} color="#EA580C" />
+                </div>
+                <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: 6, color: "#EA580C" }}>
+                  {summary.hold}
+                </div>
+              </div>
+
+              <div
+                className="card"
+                style={{ padding: "var(--space-4)", cursor: "pointer" }}
+                onClick={() => setStatusFilter("deactivated")}
+              >
+                <div className="flex-between">
+                  <span className="text-muted" style={{ fontSize: "0.85rem", fontWeight: 600 }}>
+                    Deactivated Users
+                  </span>
+                  <UserX size={20} color="#DC2626" />
+                </div>
+                <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: 6, color: "#DC2626" }}>
+                  {summary.deactivated}
                 </div>
               </div>
             </div>
@@ -759,16 +728,37 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Temporary Password</label>
-                <input
-                  type="password"
-                  className="input-primary"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={singleForm.password}
-                  onChange={(e) => setSingleForm((p) => ({ ...p, password: e.target.value }))}
-                  placeholder="Min 6 characters"
-                />
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <input
+                    type={showSinglePassword ? "text" : "password"}
+                    className="input-primary"
+                    required
+                    minLength={6}
+                    autoComplete="new-password"
+                    value={singleForm.password}
+                    onChange={(e) => setSingleForm((p) => ({ ...p, password: e.target.value }))}
+                    placeholder="Min 6 characters"
+                    style={{ width: "100%", paddingRight: 38 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSinglePassword((p) => !p)}
+                    aria-label={showSinglePassword ? "Hide password" : "Show password"}
+                    style={{
+                      position: "absolute",
+                      right: 10,
+                      background: "none",
+                      border: "none",
+                      padding: 4,
+                      display: "flex",
+                      alignItems: "center",
+                      color: "#6B7280",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {showSinglePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
 
               <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2, fontSize: "0.9rem" }}>
@@ -788,84 +778,6 @@ export default function UserManagement({ onNavigate = () => {} }) {
                 </button>
                 <button type="submit" className="btn-primary" disabled={isSubmitting}>
                   {isSubmitting ? "Creating..." : "Create User"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Bulk Add Users Modal */}
-      {showBulkModal && (
-        <div className="modal-backdrop" onClick={() => setShowBulkModal(false)}>
-          <div className="modal-card" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header" style={{ marginBottom: 16 }}>
-              <h2 className="section-title" style={{ margin: 0 }}>
-                Bulk Add Users (CSV)
-              </h2>
-              <button type="button" className="btn-icon" onClick={() => setShowBulkModal(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <p className="text-muted" style={{ fontSize: "0.85rem", marginTop: 0 }}>
-              Upload a CSV file or paste rows with columns: <code>name,email,password,role,phone_num,status</code>
-            </p>
-            <div style={{ display: "flex", gap: 10, marginBottom: 12, flexWrap: "wrap" }}>
-              <label className="btn-secondary" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Upload size={14} />
-                Upload CSV
-                <input type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={handleBulkCsvFile} />
-              </label>
-              <button
-                type="button"
-                className="btn-secondary"
-                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
-                onClick={handleDownloadSampleCsv}
-              >
-                <Download size={14} />
-                Sample CSV
-              </button>
-            </div>
-            {modalError && (
-              <div style={{ color: "#DC2626", marginBottom: 12, fontSize: "0.875rem" }}>{modalError}</div>
-            )}
-            {bulkResult && (
-              <div
-                style={{
-                  padding: 10,
-                  borderRadius: 8,
-                  background: "var(--color-bg)",
-                  marginBottom: 12,
-                  fontSize: "0.85rem",
-                }}
-              >
-                <strong>Created:</strong> {bulkResult.created_count} | <strong>Skipped/Errors:</strong>{" "}
-                {bulkResult.error_count}
-                {bulkResult.errors?.length > 0 && (
-                  <ul style={{ margin: "6px 0 0 18px", color: "#DC2626" }}>
-                    {bulkResult.errors.map((er, i) => (
-                      <li key={i}>
-                        Row {er.row}: {er.error} ({er.email || er.name})
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
-            <form onSubmit={handleBulkSubmit}>
-              <textarea
-                className="input-primary"
-                rows={7}
-                style={{ width: "100%", fontFamily: "monospace", fontSize: "0.82rem" }}
-                value={bulkCsvText}
-                onChange={(e) => setBulkCsvText(e.target.value)}
-              />
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 12 }}>
-                <button type="button" className="btn-secondary" onClick={() => setShowBulkModal(false)}>
-                  Close
-                </button>
-                <button type="submit" className="btn-primary" disabled={isSubmitting}>
-                  {isSubmitting ? "Importing..." : "Import Users"}
                 </button>
               </div>
             </form>
