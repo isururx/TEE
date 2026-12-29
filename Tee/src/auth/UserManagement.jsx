@@ -372,7 +372,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
             >
               <div
                 className="card"
-                style={{ padding: "var(--space-4)", cursor: "pointer" }}
+                style={{ padding: "var(--space-4)", cursor: "pointer", borderRadius: "12px", borderTop: "3px solid var(--color-primary)" }}
                 onClick={() => setStatusFilter("all")}
               >
                 <div className="flex-between">
@@ -388,7 +388,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
               <div
                 className="card"
-                style={{ padding: "var(--space-4)", cursor: "pointer" }}
+                style={{ padding: "var(--space-4)", cursor: "pointer", borderRadius: "12px", borderTop: "3px solid #16A34A" }}
                 onClick={() => setStatusFilter("active")}
               >
                 <div className="flex-between">
@@ -404,7 +404,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
               <div
                 className="card"
-                style={{ padding: "var(--space-4)", cursor: "pointer" }}
+                style={{ padding: "var(--space-4)", cursor: "pointer", borderRadius: "12px", borderTop: "3px solid #D97706" }}
                 onClick={() => setStatusFilter("pending")}
               >
                 <div className="flex-between">
@@ -420,7 +420,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
               <div
                 className="card"
-                style={{ padding: "var(--space-4)", cursor: "pointer" }}
+                style={{ padding: "var(--space-4)", cursor: "pointer", borderRadius: "12px", borderTop: "3px solid #EA580C" }}
                 onClick={() => setStatusFilter("hold")}
               >
                 <div className="flex-between">
@@ -436,7 +436,7 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
               <div
                 className="card"
-                style={{ padding: "var(--space-4)", cursor: "pointer" }}
+                style={{ padding: "var(--space-4)", cursor: "pointer", borderRadius: "12px", borderTop: "3px solid #DC2626" }}
                 onClick={() => setStatusFilter("deactivated")}
               >
                 <div className="flex-between">
