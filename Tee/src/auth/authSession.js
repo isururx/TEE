@@ -31,7 +31,10 @@ export async function authRequest(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && token) clearSession();
-    throw new Error(data.detail || "Authentication request failed.");
+    const err = new Error(data.detail || "Authentication request failed.");
+    err.status = response.status;
+    err.retryAfter = Number(response.headers.get("Retry-After") || 0);
+    throw err;
   }
   return data;
 }

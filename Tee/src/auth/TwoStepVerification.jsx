@@ -33,6 +33,7 @@ export default function TwoStepVerification({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [resendTimer, setResendTimer] = useState(300);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
   const [isVerifying, setIsVerifying] = useState(false);
   const [autoSubmitBlocked, setAutoSubmitBlocked] = useState(false);
   const [verificationMethod, setVerificationMethod] = useState(localStorage.getItem("verification_method") || "email");
@@ -67,6 +68,16 @@ export default function TwoStepVerification({
       return () => clearInterval(interval);
     }
   }, [resendTimer]);
+
+  // Progressive lockout countdown timer
+  useEffect(() => {
+    if (lockoutSeconds > 0) {
+      const interval = setInterval(() => {
+        setLockoutSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+      }, 1000);
+      return () => clearInterval(interval);
+    }
+  }, [lockoutSeconds]);
 
   // Helper to format seconds into mm:ss
   const formatTimer = (seconds) => {
@@ -145,6 +156,11 @@ export default function TwoStepVerification({
       return;
     }
 
+    if (lockoutSeconds > 0) {
+      setError(`Too many incorrect attempts. Please wait ${formatTimer(lockoutSeconds)} before trying again.`);
+      return;
+    }
+
     setIsVerifying(true);
     setError("");
 
@@ -198,6 +214,11 @@ export default function TwoStepVerification({
       }
     } catch (err) {
       console.warn("Backend 2-step verification request warning:", err.message);
+      if (err.status === 429) {
+        const match = (err.message || "").match(/(\d+)\s*seconds/i);
+        const waitSecs = err.retryAfter || (match ? Number(match[1]) : 60);
+        setLockoutSeconds(waitSecs);
+      }
       setError(err.message || "Unable to connect to the server. Please try again.");
     } finally {
       setIsVerifying(false);
@@ -236,13 +257,17 @@ export default function TwoStepVerification({
       setShowMethodModal(false);
       setSuccess(`A new verification code was sent using ${label}.`);
     } catch (err) {
+      if (err.status === 429) {
+        const match = (err.message || "").match(/(\d+)\s*seconds/i);
+        setLockoutSeconds(err.retryAfter || (match ? Number(match[1]) : 60));
+      }
       setError(err.message || "Unable to change the verification method.");
     }
   };
 
   // Handle Resend Code -> stay on page and show popup message
   const handleResend = async () => {
-    if (resendTimer > 0) return;
+    if (resendTimer > 0 || lockoutSeconds > 0) return;
 
     setError("");
     setSuccess("");
@@ -267,6 +292,10 @@ export default function TwoStepVerification({
       );
       inputRefs[0]?.current?.focus();
     } catch (err) {
+      if (err.status === 429) {
+        const match = (err.message || "").match(/(\d+)\s*seconds/i);
+        setLockoutSeconds(err.retryAfter || (match ? Number(match[1]) : 60));
+      }
       setError(err.message || "Unable to resend the verification code. Please try again.");
     }
   };
@@ -464,7 +493,7 @@ export default function TwoStepVerification({
               {/* LOGIN Button */}
               <button
                 type="submit"
-                disabled={isVerifying}
+                disabled={isVerifying || lockoutSeconds > 0}
                 className="btn-primary hover-lift"
                 style={{
                   minWidth: 150,
@@ -474,7 +503,9 @@ export default function TwoStepVerification({
                   fontWeight: "var(--fw-semibold)",
                 }}
               >
-                {isVerifying ? (
+                {lockoutSeconds > 0 ? (
+                  `WAIT ${formatTimer(lockoutSeconds)}`
+                ) : isVerifying ? (
                   "VERIFYING..."
                 ) : (
                   <>
@@ -487,7 +518,7 @@ export default function TwoStepVerification({
               <button
                 type="button"
                 onClick={handleResend}
-                disabled={resendTimer > 0}
+                disabled={resendTimer > 0 || lockoutSeconds > 0}
                 className="btn-secondary hover-lift"
                 style={{
                   minWidth: 150,
