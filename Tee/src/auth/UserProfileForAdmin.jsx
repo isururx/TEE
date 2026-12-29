@@ -116,18 +116,24 @@ export default function UserProfileForAdmin({ onNavigate = () => { } }) {
           address: updatedData.address,
         }),
       });
-      if (res.ok) {
-        const saved = await res.json();
-        setUser((prev) => ({
-          ...prev,
-          ...saved,
-          initials: toInitials(saved.name),
-          phone: saved.phone_num || "Not set",
-          address: saved.address || "Not set",
-        }));
-        showNotification("User profile updated successfully!");
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.detail || "Unable to update user profile.");
       }
-    } catch {}
+      const saved = await res.json();
+      setUser((prev) => ({
+        ...prev,
+        ...saved,
+        initials: toInitials(saved.name),
+        phone: saved.phone_num || "Not set",
+        address: saved.address || "Not set",
+      }));
+      showNotification("User profile updated successfully!");
+    } catch (err) {
+      if (err instanceof Error && err.message) {
+        throw err;
+      }
+    }
   };
 
   // Handle Change Role Save

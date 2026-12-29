@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { X, Check } from "lucide-react";
+import {
+  validateAddress,
+  validateEmail,
+  validatePhone,
+  validateUsername,
+} from "../services/validators.js";
 
 /* Reusable Modal Input Field Component matching index.css */
 function ModalInput({ label, type = "text", value, onChange, placeholder = "", required = false }) {
@@ -67,20 +73,36 @@ export default function EditProfileModal({
     setFormData((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    const nameTrimmed = (formData.name || "").trim();
     const emailTrimmed = (formData.email || "").trim();
     const phoneTrimmed = (formData.phone || "").trim();
-    if (emailTrimmed && !/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailTrimmed)) {
-      setFormError("Please enter a valid email address with a domain (e.g., name@example.com).");
+    const addressTrimmed = (formData.address || "").trim();
+
+    const err =
+      validateUsername(nameTrimmed, "Username") ||
+      validatePhone(phoneTrimmed, false) ||
+      validateAddress(addressTrimmed, false) ||
+      validateEmail(emailTrimmed);
+
+    if (err) {
+      setFormError(err);
       return;
     }
-    if (phoneTrimmed && !/^\d{10}$/.test(phoneTrimmed)) {
-      setFormError("Phone number must be exactly 10 digits.");
-      return;
+
+    try {
+      await onSave({
+        ...formData,
+        name: nameTrimmed,
+        email: emailTrimmed,
+        phone: phoneTrimmed,
+        address: addressTrimmed,
+      });
+      onClose();
+    } catch (saveErr) {
+      setFormError(saveErr?.message || "Unable to update profile.");
     }
-    onSave({ ...formData, email: emailTrimmed, phone: phoneTrimmed });
-    onClose();
   };
 
   return (

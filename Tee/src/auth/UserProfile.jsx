@@ -127,13 +127,19 @@ export default function UserProfile({ onNavigate = () => { } }) {
             address: updatedData.address,
           }),
         });
-        if (res.ok) {
-          const saved = await res.json();
-          updatedData = { ...updatedData, ...saved, phone: saved.phone_num };
-          setProfileMsg("Profile updated successfully!");
-          setTimeout(() => setProfileMsg(""), 3000);
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || "Unable to update profile.");
         }
-      } catch {}
+        const saved = await res.json();
+        updatedData = { ...updatedData, ...saved, phone: saved.phone_num };
+        setProfileMsg("Profile updated successfully!");
+        setTimeout(() => setProfileMsg(""), 3000);
+      } catch (err) {
+        if (err instanceof Error && err.message) {
+          throw err;
+        }
+      }
     }
     setUser((prev) => {
       const next = { ...prev, ...updatedData };

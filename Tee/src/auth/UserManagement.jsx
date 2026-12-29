@@ -21,6 +21,7 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
+import { validateEmail, validatePhone, validateUsername } from "../services/validators.js";
 
 const ROLES = ["Admin", "Manager", "Supervisor", "Worker"];
 const PAGE_SIZE = 10;
@@ -206,16 +207,13 @@ export default function UserManagement({ onNavigate = () => {} }) {
     setModalError("");
     const emailTrimmed = singleForm.email.trim();
     const phoneTrimmed = singleForm.phone_num.trim();
-    if (!singleForm.name.trim() || !emailTrimmed || singleForm.password.length < 6) {
-      setModalError("Name, valid email, and password (min 6 chars) are required.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/.test(emailTrimmed)) {
-      setModalError("Please enter a valid email address with a domain (e.g., name@example.com).");
-      return;
-    }
-    if (phoneTrimmed && !/^\d{10}$/.test(phoneTrimmed)) {
-      setModalError("Phone number must be exactly 10 digits.");
+    const err =
+      validateUsername(singleForm.name, "Username") ||
+      validateEmail(emailTrimmed) ||
+      validatePhone(phoneTrimmed, false) ||
+      (singleForm.password.length < 6 ? "Password must be at least 6 characters." : "");
+    if (err) {
+      setModalError(err);
       return;
     }
     setIsSubmitting(true);
