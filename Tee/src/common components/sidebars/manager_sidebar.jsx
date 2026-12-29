@@ -52,12 +52,6 @@ export default function ManagerSidebar({
         { key: "detection", label: "Disease Detection", icon: Camera },
       ],
     },
-    {
-      label: "Account Settings",
-      items: [
-        { key: "profile", label: "My Profile", icon: User },
-      ],
-    },
   ];
 
   return (

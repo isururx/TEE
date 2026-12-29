@@ -51,12 +51,6 @@ export default function SupervisorSidebar({
         { key: "detection", label: "Disease Detection", icon: Camera },
       ],
     },
-    {
-      label: "Account",
-      items: [
-        { key: "profile", label: "My Profile", icon: User },
-      ],
-    },
   ];
 
   return (

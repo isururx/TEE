@@ -19,12 +19,6 @@ export default function WorkerSidebar({
         { key: "detection", label: "Scan Leaf", icon: Camera },
       ],
     },
-    {
-      label: "Account",
-      items: [
-        { key: "profile", label: "My Profile", icon: User },
-      ],
-    },
   ];
 
   return (
