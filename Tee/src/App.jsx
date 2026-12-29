@@ -33,6 +33,7 @@ import NotFound from "./common components/NotFound.jsx";
 import WorkerManagement from "./worker_block/worker_management.jsx";
 import WorkerMyTasks from "./worker_block/WorkerMyTasks.jsx";
 import { getStoredRole } from "./common components/sidebars/RoleSidebar.jsx";
+import { hasValidAuthSession } from "./services/authFetch.js";
 import { getAccessToken, loadCurrentUser, clearSession } from "./auth/authSession.js";
 
 const PAGE_ROUTE_MAP = {
@@ -103,7 +104,7 @@ const ALL_ROLES = ["admin", "manager", "supervisor", "worker"];
 
 function hasAuthSession() {
   if (typeof window === "undefined") return false;
-  return Boolean(localStorage.getItem("token") || localStorage.getItem("access_token"));
+  return hasValidAuthSession();
 }
 
 function getCanonicalRole() {
