@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import AdminSidebar from "./admin_sidebar.jsx";
 import ManagerSidebar from "./manager_sidebar.jsx";
 import SupervisorSidebar from "./supervisor_sidebar.jsx";
@@ -29,6 +29,7 @@ export default function RoleSidebar({
   onNavigate = () => {},
   isOpen = false,
 }) {
+  const containerRef = useRef(null);
   const [drawerOpen, setDrawerOpen] = useState(() => {
     if (typeof window === "undefined") return false;
     return sessionStorage.getItem("tee-sidebar-open") === "true";
@@ -60,6 +61,22 @@ export default function RoleSidebar({
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const nav = containerRef.current?.querySelector("nav");
+    if (!nav) return;
+    try {
+      const saved = Number(sessionStorage.getItem("tee-sidebar-scroll") || 0);
+      if (saved > 0) nav.scrollTop = saved;
+    } catch {}
+    const onScroll = () => {
+      try {
+        sessionStorage.setItem("tee-sidebar-scroll", String(nav.scrollTop));
+      } catch {}
+    };
+    nav.addEventListener("scroll", onScroll, { passive: true });
+    return () => nav.removeEventListener("scroll", onScroll);
+  }, []);
+
   const effectiveOpen = Boolean(isOpen || drawerOpen);
   const handleSidebarNavigate = (key) => {
     if (typeof window !== "undefined" && window.innerWidth <= 1024) {
@@ -85,7 +102,7 @@ export default function RoleSidebar({
   }
 
   return (
-    <>
+    <div ref={containerRef} style={{ display: "contents" }}>
       {drawerOpen && (
         <div
           className="sidebar-backdrop"
@@ -99,7 +116,7 @@ export default function RoleSidebar({
         />
       )}
       {sidebarEl}
-    </>
+    </div>
   );
 }
 
