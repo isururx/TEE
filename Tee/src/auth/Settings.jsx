@@ -60,7 +60,6 @@ export default function Settings({ onNavigate = () => {} }) {
   });
 
   // Password change state
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
@@ -131,10 +130,6 @@ export default function Settings({ onNavigate = () => {} }) {
       setError("Unable to identify current user.");
       return;
     }
-    if (!currentPassword) {
-      setError("Current password is required.");
-      return;
-    }
     if (newPassword.length < 6) {
       setError("New password must be at least 6 characters.");
       return;
@@ -150,7 +145,6 @@ export default function Settings({ onNavigate = () => {} }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          current_password: currentPassword,
           new_password: newPassword,
         }),
       });
@@ -281,13 +275,6 @@ export default function Settings({ onNavigate = () => {} }) {
                     </button>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "var(--space-3)" }}>
-                    <input
-                      type={showPasswords ? "text" : "password"}
-                      className="input-primary"
-                      placeholder="Current password"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                    />
                     <input
                       type={showPasswords ? "text" : "password"}
                       className="input-primary"
