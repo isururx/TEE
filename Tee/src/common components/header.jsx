@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Bell, Search, ChevronDown, User, Settings, LogOut, Menu } from "lucide-react";
+import { Bell, Search, ChevronDown, User, Settings, LogOut, Menu, Leaf } from "lucide-react";
 import { API_BASE_URL, getAuthHeaders, clearStoredAuthSession } from "../services/authFetch.js";
 
 const THEME_KEY = "tee-theme";
@@ -174,7 +174,7 @@ export default function Header({
         gap: "var(--space-3)",
       }}
     >
-      {/* Left: mobile/sidebar menu button */}
+      {/* Left: mobile/sidebar menu button + brand */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", minWidth: 0, flex: 1 }}>
         <button
           type="button"
@@ -184,6 +184,29 @@ export default function Header({
         >
           <Menu size={20} />
         </button>
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            fontWeight: 700,
+            fontSize: "1.05rem",
+            color: "var(--color-dark-green)",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Leaf size={20} color="var(--color-primary)" style={{ flexShrink: 0 }} />
+          <span>
+            {(() => {
+              const r = (activeUser.role || "").toLowerCase();
+              if (r.includes("admin")) return "TEE Admin";
+              if (r.includes("supervisor")) return "TEE Supervisor";
+              if (r.includes("worker") || r.includes("field")) return "TEE Worker";
+              if (r.includes("manager")) return "TEE Manager";
+              return "TEE";
+            })()}
+          </span>
+        </div>
       </div>
 
       {/* Right: search, notifications, avatar */}

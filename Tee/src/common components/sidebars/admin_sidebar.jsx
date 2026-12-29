@@ -74,11 +74,6 @@ export default function AdminSidebar({
         overflow: "hidden",
       }}
     >
-      <div className="sidebar-brand" style={{ padding: "var(--space-4) var(--space-6)" }}>
-        <Leaf className="icon" size={20} color="var(--color-primary)" />
-        <span style={{ fontWeight: 700 }}>TEE Admin</span>
-      </div>
-
       <div
         style={{
           padding: "var(--space-2) var(--space-6) var(--space-4)",
