@@ -7,10 +7,11 @@ import WorkerProfileForm from "../worker_block/worker_profile_form.jsx";
 import CreateTaskModal from "../worker_block/create_task.jsx";
 import BlockFormModal from "../worker_block/block_form_modal.jsx";
 import InventoryItemFormModal from "../inventory/InventoryItemFormModal.jsx";
-import GlobalDateRange from "../analytics/GlobalDateRange.jsx";
 import {
   getInitialGlobalDateRange,
   getPresetDateRange,
+  identifyDatePreset,
+  isValidGlobalDateRange,
   saveGlobalDateRange,
 } from "../analytics/globalDateRange.js";
 import {
@@ -810,42 +811,131 @@ export default function ManagerDashboard({ onNavigate = () => {} }) {
               </div>
             </section>
 
-            {/* 2. Date Filter Bar */}
-            <section className="card" style={{ padding: "var(--space-4) var(--space-5)" }}>
-              <div
+            {/* 2. Slim Date Filter Bar */}
+            <section
+              className="card"
+              style={{
+                padding: "8px 14px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "8px",
+              }}
+            >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (isValidGlobalDateRange(draftDateRange) && !isRefreshing) {
+                    setAppliedDateRange({ ...draftDateRange });
+                  }
+                }}
                 style={{
                   display: "flex",
-                  justifyContent: "space-between",
                   alignItems: "center",
                   flexWrap: "wrap",
-                  gap: "var(--space-3)",
+                  gap: "8px",
+                  flex: "1 1 auto",
+                  minWidth: 0,
                 }}
               >
-                <div style={{ flex: "1 1 520px", minWidth: 0 }}>
-                  <GlobalDateRange
-                    value={draftDateRange}
-                    onChange={setDraftDateRange}
-                    onApply={() => setAppliedDateRange(draftDateRange)}
-                    onClear={() => {
-                      const reset = getPresetDateRange("last30");
-                      setDraftDateRange(reset);
-                      setAppliedDateRange(reset);
-                    }}
-                    loading={isRefreshing}
-                    clearLabel="Last 30 days"
-                  />
-                </div>
+                <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--color-text-secondary)", marginRight: 2 }}>
+                  Period:
+                </span>
+                <select
+                  aria-label="Date range preset"
+                  value={identifyDatePreset(draftDateRange)}
+                  onChange={(e) => {
+                    if (e.target.value !== "custom") {
+                      setDraftDateRange(getPresetDateRange(e.target.value));
+                    }
+                  }}
+                  style={{
+                    height: 32,
+                    padding: "0 8px",
+                    fontSize: "12px",
+                    borderRadius: "var(--radius-sm)",
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-bg)",
+                    color: "var(--color-text-primary)",
+                  }}
+                >
+                  <option value="today">Today</option>
+                  <option value="yesterday">Yesterday</option>
+                  <option value="last7">Last 7 days</option>
+                  <option value="last30">Last 30 days</option>
+                  <option value="thisMonth">This month</option>
+                  <option value="previousMonth">Previous month</option>
+                  <option value="custom">Custom</option>
+                </select>
+                <input
+                  aria-label="Start date"
+                  type="date"
+                  value={draftDateRange?.start_date || ""}
+                  max={draftDateRange?.end_date || undefined}
+                  onChange={(e) => setDraftDateRange((prev) => ({ ...prev, start_date: e.target.value }))}
+                  style={{
+                    height: 32,
+                    padding: "0 8px",
+                    fontSize: "12px",
+                    borderRadius: "var(--radius-sm)",
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-bg)",
+                    color: "var(--color-text-primary)",
+                  }}
+                  required
+                />
+                <span className="text-muted" style={{ fontSize: "12px" }}>to</span>
+                <input
+                  aria-label="End date"
+                  type="date"
+                  value={draftDateRange?.end_date || ""}
+                  min={draftDateRange?.start_date || undefined}
+                  onChange={(e) => setDraftDateRange((prev) => ({ ...prev, end_date: e.target.value }))}
+                  style={{
+                    height: 32,
+                    padding: "0 8px",
+                    fontSize: "12px",
+                    borderRadius: "var(--radius-sm)",
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-bg)",
+                    color: "var(--color-text-primary)",
+                  }}
+                  required
+                />
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={!isValidGlobalDateRange(draftDateRange) || isRefreshing}
+                  style={{ height: 32, padding: "0 12px", fontSize: "12px" }}
+                >
+                  Apply
+                </button>
                 <button
                   type="button"
-                  className="btn-ghost"
-                  onClick={loadDashboard}
+                  className="btn-outline"
                   disabled={isRefreshing}
-                  style={{ fontSize: "var(--fs-xs)", display: "inline-flex", alignItems: "center", gap: 6 }}
+                  onClick={() => {
+                    const reset = getPresetDateRange("last30");
+                    setDraftDateRange(reset);
+                    setAppliedDateRange(reset);
+                  }}
+                  style={{ height: 32, padding: "0 10px", fontSize: "12px" }}
                 >
-                  <RefreshCw size={14} />
-                  <span>{isRefreshing ? "Syncing..." : "Refresh"}</span>
+                  Reset
                 </button>
-              </div>
+              </form>
+
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={loadDashboard}
+                disabled={isRefreshing}
+                style={{ height: 32, padding: "0 10px", fontSize: "12px", display: "inline-flex", alignItems: "center", gap: 5 }}
+              >
+                <RefreshCw size={13} />
+                <span>{isRefreshing ? "Syncing..." : "Refresh"}</span>
+              </button>
             </section>
 
             {/* 3. Estate Show Cards (KPI Summary) */}
