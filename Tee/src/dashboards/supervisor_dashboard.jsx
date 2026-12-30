@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Header from "../common components/header.jsx";
 import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
@@ -334,6 +334,20 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
 
   const notificationCount =
     diseaseAlerts.length + inventoryAlerts.out_of_stock_count + taskSummary.overdue;
+
+  const diseaseSummaryBars = useMemo(() => {
+    const counts = new Map();
+    diseaseAlerts.forEach((det) => {
+      const name = det.disease_name || "Unknown Disease";
+      counts.set(name, (counts.get(name) || 0) + 1);
+    });
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 4);
+  }, [diseaseAlerts]);
+
+  const maxDiseaseCount = Math.max(1, ...diseaseSummaryBars.map((d) => d.count));
 
   return (
     <div className="flex-col" style={{ background: "var(--color-bg)", minHeight: "100vh", width: "100%" }}>
@@ -880,44 +894,78 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                     <span>No disease detections reported in your assigned blocks for this period.</span>
                   </div>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-                    {diseaseAlerts.slice(0, 5).map((det) => (
-                      <div
-                        key={det.id}
-                        style={{
-                          padding: "var(--space-3)",
-                          borderRadius: "var(--radius-md)",
-                          background: "#FEF2F2",
-                          border: "1px solid #FECACA",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: "var(--space-3)",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <div>
-                          <div style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "#111827" }}>
-                            {det.disease_name}
-                            <span className="badge-info" style={{ fontSize: "10px", marginLeft: 8 }}>
-                              {det.block_label}
-                            </span>
-                          </div>
-                          <div className="text-muted" style={{ fontSize: "11px", marginTop: 2 }}>
-                            Confidence: {Math.round((det.confidence_score <= 1 ? det.confidence_score * 100 : det.confidence_score))}% · {formatShortTime(det.timestamp)}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn-outline"
-                          onClick={() => onNavigate("blockHealth")}
-                          style={{ fontSize: "10px", padding: "3px 8px", background: "#FFFFFF" }}
-                        >
-                          Inspect
-                        </button>
+                  <>
+                    <div
+                      style={{
+                        padding: "var(--space-3)",
+                        borderRadius: "var(--radius-md)",
+                        background: "var(--color-bg)",
+                        border: "1px solid var(--color-border)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "var(--space-2)",
+                      }}
+                    >
+                      <div className="section-title" style={{ fontSize: "10px", textTransform: "uppercase", margin: 0 }}>
+                        Disease Breakdown (My Blocks)
                       </div>
-                    ))}
-                  </div>
+                      {diseaseSummaryBars.map((item) => {
+                        const pct = Math.round((item.count / maxDiseaseCount) * 100);
+                        return (
+                          <div key={item.name}>
+                            <div className="flex-between" style={{ fontSize: "11px", marginBottom: 3 }}>
+                              <span style={{ fontWeight: 600, color: "var(--color-text-primary)" }}>{item.name}</span>
+                              <span className="text-muted">
+                                {item.count} case{item.count > 1 ? "s" : ""}
+                              </span>
+                            </div>
+                            <div className="progress-bar" style={{ height: 6 }}>
+                              <div className="progress-bar-fill" style={{ width: `${pct}%`, background: "#DC2626" }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                      {diseaseAlerts.slice(0, 4).map((det) => (
+                        <div
+                          key={det.id}
+                          style={{
+                            padding: "var(--space-3)",
+                            borderRadius: "var(--radius-md)",
+                            background: "#FEF2F2",
+                            border: "1px solid #FECACA",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "var(--space-3)",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "#111827" }}>
+                              {det.disease_name}
+                              <span className="badge-info" style={{ fontSize: "10px", marginLeft: 8 }}>
+                                {det.block_label}
+                              </span>
+                            </div>
+                            <div className="text-muted" style={{ fontSize: "11px", marginTop: 2 }}>
+                              Confidence: {Math.round((det.confidence_score <= 1 ? det.confidence_score * 100 : det.confidence_score))}% · {formatShortTime(det.timestamp)}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn-outline"
+                            onClick={() => onNavigate("blockHealth")}
+                            style={{ fontSize: "10px", padding: "3px 8px", background: "#FFFFFF" }}
+                          >
+                            Inspect
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
             </section>
