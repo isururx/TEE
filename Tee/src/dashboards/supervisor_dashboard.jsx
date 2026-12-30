@@ -16,6 +16,7 @@ import { getStoredUsername } from "../services/userSession.js";
 import {
   ArrowRight,
   BarChart3,
+  Bug,
   Calendar,
   Camera,
   CheckCircle2,
@@ -33,6 +34,18 @@ import {
 } from "lucide-react";
 
 const formatNum = (value) => new Intl.NumberFormat().format(Number(value) || 0);
+
+function formatShortTime(ts) {
+  if (!ts) return "Recently";
+  const parsed = new Date(ts);
+  if (Number.isNaN(parsed.getTime())) return String(ts);
+  return parsed.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 function SectionHeader({ icon: Icon, title, subtitle, actionLabel, onAction }) {
   return (
@@ -723,6 +736,186 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                     </button>
                   );
                 })}
+              </div>
+            </section>
+
+            {/* 5. Block Overview & Disease Alerts Row */}
+            <section
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
+                gap: "var(--space-6)",
+                alignItems: "stretch",
+              }}
+            >
+              {/* Block Overview (Assigned Blocks Only) */}
+              <div className="card" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+                <div className="flex-between" style={{ flexWrap: "wrap", gap: 8 }}>
+                  <h3
+                    style={{
+                      fontSize: "var(--fs-md)",
+                      fontWeight: "var(--fw-semibold)",
+                      color: "var(--color-text-primary)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      margin: 0,
+                    }}
+                  >
+                    <MapIcon size={18} color="var(--color-primary)" />
+                    Block Overview
+                  </h3>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => onNavigate("BlockManagement")}
+                    style={{ fontSize: "var(--fs-xs)", color: "var(--color-primary)", padding: "2px 6px" }}
+                  >
+                    View Blocks →
+                  </button>
+                </div>
+
+                {assignedBlocks.length === 0 ? (
+                  <div
+                    className="text-muted"
+                    style={{
+                      fontSize: "var(--fs-xs)",
+                      padding: "var(--space-4)",
+                      background: "var(--color-bg)",
+                      borderRadius: "var(--radius-md)",
+                    }}
+                  >
+                    No plantation blocks are currently assigned to your account.
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+                    {assignedBlocks.map((blk) => {
+                      const badgeClass =
+                        blk.health_status === "Attention Needed"
+                          ? "badge-danger"
+                          : blk.health_status === "Low Coverage"
+                            ? "badge-warning"
+                            : "badge-success";
+                      return (
+                        <div
+                          key={blk.id}
+                          style={{
+                            padding: "var(--space-3) var(--space-4)",
+                            background: "var(--color-bg)",
+                            border: "1px solid var(--color-border)",
+                            borderRadius: "var(--radius-md)",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "var(--space-3)",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--color-text-primary)" }}>
+                              {blk.label}
+                              <span className="text-muted" style={{ fontSize: "var(--fs-xs)", fontWeight: 400, marginLeft: 8 }}>
+                                {blk.tea_variety}
+                              </span>
+                            </div>
+                            <div className="text-muted" style={{ fontSize: "11px", marginTop: 3 }}>
+                              {Number(blk.area || 0).toFixed(1)} ha · {blk.worker_count} worker{blk.worker_count === 1 ? "" : "s"} · {blk.disease_alert_count} alert{blk.disease_alert_count === 1 ? "" : "s"}
+                            </div>
+                          </div>
+                          <span className={badgeClass} style={{ fontSize: "10px", flexShrink: 0 }}>
+                            {blk.health_status}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Disease Alerts (Own Blocks Only) */}
+              <div className="card" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+                <div className="flex-between" style={{ flexWrap: "wrap", gap: 8 }}>
+                  <h3
+                    style={{
+                      fontSize: "var(--fs-md)",
+                      fontWeight: "var(--fw-semibold)",
+                      color: "var(--color-text-primary)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      margin: 0,
+                    }}
+                  >
+                    <Bug size={18} color="#B91C1C" />
+                    Disease Alerts
+                  </h3>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={() => onNavigate("detection")}
+                    style={{ fontSize: "var(--fs-xs)", color: "var(--color-primary)", padding: "2px 6px" }}
+                  >
+                    Scan Leaf →
+                  </button>
+                </div>
+
+                {diseaseAlerts.length === 0 ? (
+                  <div
+                    style={{
+                      padding: "var(--space-4)",
+                      borderRadius: "var(--radius-md)",
+                      background: "#ECFDF5",
+                      border: "1px solid #A7F3D0",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      fontSize: "var(--fs-xs)",
+                      color: "#065F46",
+                    }}
+                  >
+                    <CheckCircle2 size={16} />
+                    <span>No disease detections reported in your assigned blocks for this period.</span>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                    {diseaseAlerts.slice(0, 5).map((det) => (
+                      <div
+                        key={det.id}
+                        style={{
+                          padding: "var(--space-3)",
+                          borderRadius: "var(--radius-md)",
+                          background: "#FEF2F2",
+                          border: "1px solid #FECACA",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "var(--space-3)",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "#111827" }}>
+                            {det.disease_name}
+                            <span className="badge-info" style={{ fontSize: "10px", marginLeft: 8 }}>
+                              {det.block_label}
+                            </span>
+                          </div>
+                          <div className="text-muted" style={{ fontSize: "11px", marginTop: 2 }}>
+                            Confidence: {Math.round((det.confidence_score <= 1 ? det.confidence_score * 100 : det.confidence_score))}% · {formatShortTime(det.timestamp)}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn-outline"
+                          onClick={() => onNavigate("blockHealth")}
+                          style={{ fontSize: "10px", padding: "3px 8px", background: "#FFFFFF" }}
+                        >
+                          Inspect
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </section>
 
