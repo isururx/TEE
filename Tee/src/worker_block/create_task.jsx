@@ -105,7 +105,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 
 	return (
 		<div className="modal-backdrop" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", zIndex: "var(--z-modal-backdrop)", display: "grid", placeItems: "center", padding: "var(--space-4)" }}>
-			<div className="modal-card" style={{ background: "var(--color-card)", color: "var(--color-text-primary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-xl)", width: "100%", maxWidth: "600px", maxHeight: "90vh", overflowY: "auto", padding: "var(--space-6)", boxShadow: "var(--shadow-modal)" }}>
+			<div className="modal-card" style={{ background: "var(--color-card)", color: "var(--color-text-primary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-xl)", width: "min(700px, 95vw)", maxWidth: "700px", maxHeight: "90vh", overflowY: "auto", padding: "var(--space-6)", boxShadow: "var(--shadow-modal)" }}>
 				{error && <div role="alert" style={{ marginBottom: "var(--space-4)", color: "var(--color-danger, #b42318)" }}>{error}</div>}
 				<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-5)" }}>
 					<h3 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", letterSpacing: "-0.01em" }}>
