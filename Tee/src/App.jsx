@@ -11,7 +11,6 @@ import TwoStepVerification from "./auth/TwoStepVerification.jsx";
 import DiseaseDetection from "./disease/DiseaseDetection.jsx";
 import AdminDashboard from "./dashboards/admin_dashboard.jsx";
 import ManagerDashboard from "./dashboards/manager_dashboard.jsx";
-import ManagerDashboardMobile from "./dashboards/manager_Dashobard_mobile.jsx";
 import SupervisorDashboard from "./dashboards/supervisor_dashboard.jsx";
 import SupervisorDashboardMobile from "./dashboards/supervisor_dashboard_mobile.jsx";
 import WorkerDashboard from "./dashboards/worker_dashboard.jsx";
@@ -290,11 +289,7 @@ function App() {
         path="/manager-dashboard"
         element={
           <RequireAuth allowedRoles={["manager"]}>
-            {isMobile ? (
-              <ManagerDashboardMobile onNavigate={handleNavigate} />
-            ) : (
-              <ManagerDashboard onNavigate={handleNavigate} />
-            )}
+            <ManagerDashboard onNavigate={handleNavigate} />
           </RequireAuth>
         }
       />
