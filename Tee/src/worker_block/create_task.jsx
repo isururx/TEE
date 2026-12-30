@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Play, Save } from "lucide-react";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
@@ -105,7 +105,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 
 	return (
 		<div className="modal-backdrop" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", zIndex: "var(--z-modal-backdrop)", display: "grid", placeItems: "center", padding: "var(--space-4)" }}>
-			<div className="modal-card" style={{ background: "var(--color-card)", color: "var(--color-text-primary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-xl)", width: "100%", maxWidth: "550px", padding: "var(--space-6)", boxShadow: "var(--shadow-modal)" }}>
+			<div className="modal-card" style={{ background: "var(--color-card)", color: "var(--color-text-primary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-xl)", width: "100%", maxWidth: "600px", maxHeight: "90vh", overflowY: "auto", padding: "var(--space-6)", boxShadow: "var(--shadow-modal)" }}>
 				{error && <div role="alert" style={{ marginBottom: "var(--space-4)", color: "var(--color-danger, #b42318)" }}>{error}</div>}
 				<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-5)" }}>
 					<h3 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", letterSpacing: "-0.01em" }}>
@@ -134,7 +134,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 					</div>
 
 					{/* Grid Row: Block ID & Priority */}
-					<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+					<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "var(--space-4)", alignItems: "end" }}>
 						<div>
 							<label style={{ display: "block", fontSize: "var(--fs-xs)", fontWeight: "var(--fw-bold)", color: "var(--color-text-secondary)", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: "var(--space-2)" }}>
 								BLOCK ID
@@ -143,7 +143,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 								className="input-primary"
 								value={blockId}
 								onChange={(e) => setBlockId(e.target.value)}
-								style={{ width: "100%", padding: "var(--space-3)", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--color-text-primary)" }}
+								style={{ width: "100%", minHeight: "42px", padding: "0 var(--space-3)", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--color-text-primary)" }}
 							>
 								{blocks.map((blk) => (
 									<option key={blk.id} value={blk.id}>{blk.label}</option>
@@ -155,7 +155,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 							<label style={{ display: "block", fontSize: "var(--fs-xs)", fontWeight: "var(--fw-bold)", color: "var(--color-text-secondary)", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: "var(--space-2)" }}>
 								PRIORITY
 							</label>
-							<div style={{ display: "flex", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
+							<div style={{ display: "flex", gap: "4px", padding: "4px", minHeight: "42px", alignItems: "center", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", background: "var(--color-bg)" }}>
 								{["CRITICAL", "MEDIUM", "LOW"].map((p) => (
 									<button
 										key={p}
@@ -163,13 +163,15 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 										onClick={() => setPriority(p)}
 										style={{
 											flex: 1,
-											padding: "var(--space-2) 0",
+											padding: "7px 8px",
 											fontSize: "11px",
 											fontWeight: "var(--fw-bold)",
 											border: "none",
+											borderRadius: "var(--radius-sm)",
 											background: priority === p ? (p === "CRITICAL" ? "#E53935" : p === "MEDIUM" ? "#F9A825" : "var(--color-success)") : "transparent",
 											color: priority === p ? "#FFFFFF" : "var(--color-text-secondary)",
 											cursor: "pointer",
+											whiteSpace: "nowrap",
 											transition: "background var(--transition-fast)",
 										}}
 									>
