@@ -25,14 +25,16 @@ import BlockManagement from "./worker_block/block_management.jsx";
 import BlockDetail from "./worker_block/block_detail.jsx";
 import TaskManagement from "./worker_block/task_management.jsx";
 import TrackAttendance from "./worker_block/track_attendence.jsx";
-import InventoryManagement from "./inventory/inventory_management.jsx";
-import SupplierManagement from "./inventory/supplier_management.jsx";
+import InventoryManagement from "./Inventory/inventory_management.jsx";
+import SupplierManagement from "./Inventory/supplier_management.jsx";
 import ActivityLogs from "./auth/ActivityLogs.jsx";
 import Settings from "./auth/Settings.jsx";
+import Notifications from "./common components/Notifications.jsx";
 import NotFound from "./common components/NotFound.jsx";
 import WorkerManagement from "./worker_block/worker_management.jsx";
 import WorkerMyTasks from "./worker_block/WorkerMyTasks.jsx";
 import { getStoredRole } from "./common components/sidebars/RoleSidebar.jsx";
+import { hasValidAuthSession } from "./services/authFetch.js";
 import { getAccessToken, loadCurrentUser, clearSession } from "./auth/authSession.js";
 
 const PAGE_ROUTE_MAP = {
@@ -89,6 +91,7 @@ const PAGE_ROUTE_MAP = {
   activityLogs: "/activity-logs",
   "activity-logs": "/activity-logs",
   logs: "/activity-logs",
+  notifications: "/notifications",
 };
 
 const PUBLIC_PATHS = new Set([
@@ -103,7 +106,7 @@ const ALL_ROLES = ["admin", "manager", "supervisor", "worker"];
 
 function hasAuthSession() {
   if (typeof window === "undefined") return false;
-  return Boolean(localStorage.getItem("token") || localStorage.getItem("access_token"));
+  return hasValidAuthSession();
 }
 
 function getCanonicalRole() {
@@ -346,6 +349,14 @@ function App() {
         element={
           <RequireAuth allowedRoles={ALL_ROLES}>
             <UserProfile onNavigate={handleNavigate} />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/notifications"
+        element={
+          <RequireAuth allowedRoles={ALL_ROLES}>
+            <Notifications onNavigate={handleNavigate} />
           </RequireAuth>
         }
       />

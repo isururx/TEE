@@ -20,6 +20,33 @@ export function getAuthToken() {
   return localStorage.getItem("token") || localStorage.getItem("access_token");
 }
 
+export function isTokenExpired(token) {
+  if (!token || typeof token !== "string") return true;
+  const parts = token.split(".");
+  if (parts.length !== 3) return true;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const payload = JSON.parse(atob(padded));
+    if (typeof payload?.exp === "number") {
+      return Date.now() >= payload.exp * 1000;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+export function hasValidAuthSession() {
+  const token = getAuthToken();
+  if (!token) return false;
+  if (isTokenExpired(token)) {
+    clearStoredAuthSession();
+    return false;
+  }
+  return true;
+}
+
 export function clearStoredAuthSession() {
   if (typeof window === "undefined") return;
   AUTH_STORAGE_KEYS.forEach((key) => {
@@ -38,7 +65,17 @@ export function getAuthHeaders(extraHeaders = {}) {
 }
 
 export async function authFetch(url, options = {}) {
-  const hadToken = Boolean(getAuthToken());
+  const token = getAuthToken();
+  const hadToken = Boolean(token);
+  if (hadToken && isTokenExpired(token) && typeof window !== "undefined") {
+    clearStoredAuthSession();
+    window.dispatchEvent(new CustomEvent("tee-navigate", { detail: "login" }));
+    return new Response(JSON.stringify({ detail: "Session expired" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   const response = await fetch(url, {
     ...options,
     headers: getAuthHeaders(options.headers || {}),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   getPresetDateRange,
   identifyDatePreset,
@@ -24,21 +24,17 @@ export default function GlobalDateRange({
   loading = false,
   clearLabel = "Clear filters",
 }) {
-  const selectedPreset = useMemo(() => identifyDatePreset(value), [value]);
-  const [preset, setPreset] = useState(selectedPreset);
+  const preset = useMemo(() => identifyDatePreset(value), [value]);
+  const [customPreset, setCustomPreset] = useState(false);
   const valid = isValidGlobalDateRange(value);
 
-  useEffect(() => {
-    setPreset(selectedPreset);
-  }, [selectedPreset]);
-
   function changePreset(next) {
-    setPreset(next);
+    setCustomPreset(next === "custom");
     if (next !== "custom") onChange(getPresetDateRange(next));
   }
 
   function changeDate(key, nextValue) {
-    setPreset("custom");
+    setCustomPreset(true);
     onChange({ ...value, [key]: nextValue });
   }
 
@@ -51,7 +47,7 @@ export default function GlobalDateRange({
     <form className="global-date-range" onSubmit={submit}>
       <label>
         Date range
-        <select value={preset} onChange={(event) => changePreset(event.target.value)}>
+        <select value={customPreset ? "custom" : preset} onChange={(event) => changePreset(event.target.value)}>
           {PRESETS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
       </label>

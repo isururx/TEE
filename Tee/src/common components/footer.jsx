@@ -3,12 +3,7 @@ import { Leaf } from "lucide-react";
 
 /**
  * Footer
- * Reusable footer for the TEE app, matching the wireframe's bottom bar
- * (logo + system name on the left, link list on the right).
- *
- * Props:
- *  - links: array of { label, href }
- *  - year: shown in the copyright line (defaults to current year)
+ * Reusable, compact footer for the TEE app across web and mobile.
  */
 export default function Footer({
   links = [
@@ -21,42 +16,75 @@ export default function Footer({
 }) {
   return (
     <footer
-      className="flex-between"
-      
+      className="app-footer"
       style={{
-        padding: "var(--space-5) var(--space-6)",
+        padding: "12px 20px",
         borderTop: "1px solid var(--color-border)",
         background: "var(--color-card)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
         flexWrap: "wrap",
-        gap: "var(--space-4)",
+        gap: "8px 18px",
       }}
     >
-      <div className="flex-center gap-xs">
-        <Leaf size={18} color="var(--color-primary)" />
-        <div>
-          <div style={{ fontSize: "var(--fs-sm)", fontWeight: "var(--fw-semibold)", color: "var(--color-text-primary)" }}>
-            TEE
-          </div>
-          <div className="text-muted" style={{ fontSize: "var(--fs-xs)" }}>
-            TEE AI-Based Tea Disease Detection and Estate Management System
-          </div>
-        </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+        <Leaf size={16} color="var(--color-primary)" style={{ flexShrink: 0 }} />
+        <span
+          style={{
+            fontSize: "0.82rem",
+            fontWeight: "var(--fw-semibold)",
+            color: "var(--color-text-primary)",
+            whiteSpace: "nowrap",
+          }}
+        >
+          TEE
+        </span>
+        <span
+          className="text-muted"
+          style={{
+            fontSize: "0.75rem",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
+          · Tea Estate Management
+        </span>
       </div>
 
-      <nav className="flex-center gap-md">
+      <nav
+        style={{
+          display: "flex",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "8px 16px",
+        }}
+      >
         {links.map((link) => (
           <a
             key={link.label}
             href={link.href}
-            style={{ fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)" }}
+            style={{
+              fontSize: "0.75rem",
+              color: "var(--color-text-secondary)",
+              textDecoration: "none",
+              whiteSpace: "nowrap",
+            }}
           >
             {link.label}
           </a>
         ))}
       </nav>
 
-      <div className="text-muted" style={{ fontSize: "var(--fs-xs)", width: "100%", textAlign: "center" }}>
-        © {year} TEE — Mini Project Group. All rights reserved.
+      <div
+        className="text-muted"
+        style={{
+          fontSize: "0.75rem",
+          whiteSpace: "nowrap",
+        }}
+      >
+        © {year} TEE · All rights reserved.
       </div>
     </footer>
   );

@@ -97,7 +97,7 @@ export default function WorkerManagement({ onNavigate = () => {} }) {
 				]}
 			/>
 			<div style={{ display: "flex", flex: 1, minHeight: 0 }}>
-				<RoleSidebar activeItem="workers" onNavigate={onNavigate} />
+				<RoleSidebar activeItem="WorkerManagement" onNavigate={onNavigate} />
 				<main style={{ flex: 1, minWidth: 0, padding: "var(--space-6)", display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
 					{error && <div role="alert" style={{ color: "var(--color-danger, #b42318)" }}>{error}</div>}
 

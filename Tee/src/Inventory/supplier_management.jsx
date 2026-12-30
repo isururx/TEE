@@ -524,9 +524,10 @@ const SupplierManagement = ({ onNavigate = () => {} }) => {
               </div>
             </div>
           </main>
-          <Footer />
         </div>
       </div>
+
+      <Footer />
 
       {/* Add / Edit Supplier Modal */}
       {activeModal && (

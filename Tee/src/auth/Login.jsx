@@ -20,6 +20,13 @@ import {
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
 import { authRequest } from "./authSession.js";
+import {
+  validateAddress,
+  validateDob,
+  validateEmail,
+  validatePersonName,
+  validateUsername,
+} from "../services/validators.js";
 
 const initialRegisterForm = {
   username: "",
@@ -242,14 +249,27 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
     const nicTrimmed = registerForm.nic.trim();
     const phoneTrimmed = registerForm.phone1.trim();
 
-    if (!registerForm.username.trim()) {
-      fieldErrors.username = "Username is required.";
-    }
+    const usernameErr = validateUsername(registerForm.username, "Username");
+    if (usernameErr) fieldErrors.username = usernameErr;
+
+    const firstNameErr = validatePersonName(registerForm.firstName, "First name", true);
+    if (firstNameErr) fieldErrors.firstName = firstNameErr;
+
+    const lastNameErr = validatePersonName(registerForm.lastName, "Last name", true);
+    if (lastNameErr) fieldErrors.lastName = lastNameErr;
+
+    const emailErr = validateEmail(emailTrimmed);
     if (!emailTrimmed) {
       fieldErrors.email = "Email address is required.";
-    } else if (!EMAIL_DOMAIN_REGEX.test(emailTrimmed)) {
-      fieldErrors.email = "Wrong email address.";
+    } else if (emailErr) {
+      fieldErrors.email = emailErr;
     }
+
+    const dobErr = validateDob(registerForm.dob, true, 16);
+    if (dobErr) fieldErrors.dob = dobErr;
+
+    const addressErr = validateAddress(registerForm.address, true);
+    if (addressErr) fieldErrors.address = addressErr;
     if (!nicTrimmed) {
       fieldErrors.nic = "NIC number is required.";
     } else if (!/^\d+$/.test(nicTrimmed)) {
@@ -564,7 +584,15 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
               }}
             >
               {/* ---- Panel 1: Login ---- */}
-              <div style={{ width: "50%", paddingRight: "2px", boxSizing: "border-box" }}>
+              <div
+                style={{
+                  width: "50%",
+                  paddingRight: "2px",
+                  boxSizing: "border-box",
+                  height: isRegister ? 0 : "auto",
+                  overflow: isRegister ? "hidden" : "visible",
+                }}
+              >
                 <form onSubmit={handleLogin} className="flex-col" style={{ textAlign: "left", gap: "var(--space-4)" }}>
                   {successMessage && (
                     <div className="alert alert-success" style={{ padding: "var(--space-2) var(--space-3)", fontSize: "var(--fs-xs)" }}>
@@ -656,7 +684,15 @@ export default function Login({ onNavigate = () => {}, initialMode = "login" }) 
               </div>
 
               {/* ---- Panel 2: Create Account ---- */}
-              <div style={{ width: "50%", paddingLeft: "2px", boxSizing: "border-box" }}>
+              <div
+                style={{
+                  width: "50%",
+                  paddingLeft: "2px",
+                  boxSizing: "border-box",
+                  height: isRegister ? "auto" : 0,
+                  overflow: isRegister ? "visible" : "hidden",
+                }}
+              >
                 {pendingRegEmail ? (
                   <form onSubmit={handleVerifyRegistrationOtp} className="flex-col" style={{ textAlign: "left", gap: "var(--space-4)" }}>
                     {registerInfo && (

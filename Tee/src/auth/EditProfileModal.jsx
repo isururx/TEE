@@ -1,8 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { X, Check } from "lucide-react";
+import {
+  validateAddress,
+  validateEmail,
+  validatePhone,
+  validateUsername,
+} from "../services/validators.js";
 
 /* Reusable Modal Input Field Component matching index.css */
-function ModalInput({ label, type = "text", value, onChange, placeholder = "", required = true }) {
+function ModalInput({ label, type = "text", value, onChange, placeholder = "", required = false }) {
   return (
     <div className="form-group" style={{ marginBottom: 0 }}>
       <label className="form-label">{label}</label>
@@ -44,10 +50,12 @@ export default function EditProfileModal({
     email: "",
     ...initialData,
   });
+  const [formError, setFormError] = useState("");
 
   // Sync state whenever modal is opened or initialData changes
   useEffect(() => {
     if (isOpen && initialData) {
+      setFormError("");
       setFormData({
         name: initialData.name || "",
         phone: initialData.phone || "",
@@ -61,13 +69,40 @@ export default function EditProfileModal({
   if (!isOpen) return null;
 
   const handleChange = (field) => (e) => {
+    setFormError("");
     setFormData((prev) => ({ ...prev, [field]: e.target.value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    onSave(formData);
-    onClose();
+    const nameTrimmed = (formData.name || "").trim();
+    const emailTrimmed = (formData.email || "").trim();
+    const phoneTrimmed = (formData.phone || "").trim();
+    const addressTrimmed = (formData.address || "").trim();
+
+    const err =
+      validateUsername(nameTrimmed, "Username") ||
+      validatePhone(phoneTrimmed, false) ||
+      validateAddress(addressTrimmed, false) ||
+      validateEmail(emailTrimmed);
+
+    if (err) {
+      setFormError(err);
+      return;
+    }
+
+    try {
+      await onSave({
+        ...formData,
+        name: nameTrimmed,
+        email: emailTrimmed,
+        phone: phoneTrimmed,
+        address: addressTrimmed,
+      });
+      onClose();
+    } catch (saveErr) {
+      setFormError(saveErr?.message || "Unable to update profile.");
+    }
   };
 
   return (
@@ -90,11 +125,16 @@ export default function EditProfileModal({
 
         {/* Modal Form */}
         <form onSubmit={handleSubmit} className="flex-col gap-sm">
+          {formError && (
+            <div style={{ color: "#DC2626", fontSize: "0.85rem", marginBottom: 4 }}>
+              {formError}
+            </div>
+          )}
           <ModalInput
-            label="Full Name"
+            label="Username"
             value={formData.name}
             onChange={handleChange("name")}
-            placeholder="Enter full name"
+            placeholder="Enter username"
           />
           <ModalInput
             label="Phone"
@@ -107,7 +147,8 @@ export default function EditProfileModal({
             label="Address"
             value={formData.address}
             onChange={handleChange("address")}
-            placeholder="Enter address"
+            placeholder="Enter address (optional)"
+            required={false}
           />
           <ModalInput
             label="Email"

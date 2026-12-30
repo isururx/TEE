@@ -30,6 +30,7 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
     total_blocks: "—",
   });
   const [recentLogs, setRecentLogs] = useState([]);
+  const [pendingUsers, setPendingUsers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -55,6 +56,7 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
             total_blocks: data.total_blocks ?? 0,
           });
           setRecentLogs(Array.isArray(data.recent_logs) ? data.recent_logs : []);
+          setPendingUsers(Array.isArray(data.pending_users) ? data.pending_users : []);
         }
       } catch (err) {
         if (active) setLoadError(err.message);
@@ -335,58 +337,133 @@ export default function AdminDashboard({ onNavigate = () => { } }) {
                 </div>
               </div>
 
-              {/* Quick Navigation Cards */}
-              <div className="card" style={{ padding: "var(--space-6)", borderRadius: "12px" }}>
-                <div style={{ marginBottom: "var(--space-4)" }}>
-                  <h3 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: 600 }}>Admin Quick Tools</h3>
-                  <p style={{ margin: "2px 0 0 0", fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)" }}>
-                    Quick access to core admin modules
-                  </p>
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-                  {[
-                    { route: "analytics", label: "State Analytics", desc: "Estate overview & trends", icon: BarChart3, color: "#1B5E20", bg: "#E8F5E9" },
-                    { route: "BlockManagement", label: "Block Management", desc: "Manage plantation blocks", icon: Map, color: "#2563EB", bg: "#DBEAFE" },
-                    { route: "inventory", label: "Inventory Overview", desc: "Stock levels & suppliers", icon: Package, color: "#D97706", bg: "#FEF3C7" },
-                    { route: "users", label: "User Management", desc: "Accounts & role approvals", icon: Users, color: "#7C3AED", bg: "#EDE9FE" },
-                  ].map((tool) => {
-                    const ToolIcon = tool.icon;
-                    return (
-                      <button
-                        key={tool.route}
-                        className="btn btn-secondary"
-                        onClick={() => onNavigate(tool.route)}
-                        style={{
-                          padding: "16px",
-                          borderRadius: "10px",
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-start",
-                          gap: "10px",
-                          height: "auto",
-                          textAlign: "left",
-                        }}
-                      >
-                        <div
+              {/* Right Column: Quick Tools + New Pending Users */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-5)", minWidth: 0 }}>
+                {/* Quick Navigation Cards */}
+                <div className="card" style={{ padding: "var(--space-5)", borderRadius: "12px" }}>
+                  <div style={{ marginBottom: "12px" }}>
+                    <h3 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: 600 }}>Admin Quick Tools</h3>
+                    <p style={{ margin: "2px 0 0 0", fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)" }}>
+                      Quick access to core admin modules
+                    </p>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                    {[
+                      { route: "analytics", label: "State Analytics", desc: "Estate overview", icon: BarChart3, color: "#1B5E20", bg: "#E8F5E9" },
+                      { route: "BlockManagement", label: "Block Management", desc: "Plantation blocks", icon: Map, color: "#2563EB", bg: "#DBEAFE" },
+                      { route: "inventory", label: "Inventory Overview", desc: "Stock & suppliers", icon: Package, color: "#D97706", bg: "#FEF3C7" },
+                      { route: "users", label: "User Management", desc: "Roles & approvals", icon: Users, color: "#7C3AED", bg: "#EDE9FE" },
+                    ].map((tool) => {
+                      const ToolIcon = tool.icon;
+                      return (
+                        <button
+                          key={tool.route}
+                          className="btn btn-secondary"
+                          onClick={() => onNavigate(tool.route)}
                           style={{
-                            width: 36,
-                            height: 36,
-                            borderRadius: "9px",
-                            background: tool.bg,
+                            padding: "10px 12px",
+                            borderRadius: "10px",
                             display: "flex",
+                            flexDirection: "row",
                             alignItems: "center",
-                            justifyContent: "center",
+                            justifyContent: "flex-start",
+                            gap: "10px",
+                            height: "auto",
+                            textAlign: "left",
+                            minWidth: 0,
                           }}
                         >
-                          <ToolIcon size={18} color={tool.color} />
+                          <div
+                            style={{
+                              width: 30,
+                              height: 30,
+                              borderRadius: "8px",
+                              background: tool.bg,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <ToolIcon size={15} color={tool.color} />
+                          </div>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, fontSize: "var(--fs-xs)", color: "var(--color-text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tool.label}</div>
+                            <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", fontWeight: 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tool.desc}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* New Pending Users */}
+                <div className="card" style={{ padding: "var(--space-5)", borderRadius: "12px" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px", gap: "12px", flexWrap: "wrap" }}>
+                    <div>
+                      <h3 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: 600 }}>New Pending Users</h3>
+                      <p style={{ margin: "2px 0 0 0", fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)" }}>
+                        Accounts awaiting administrator approval
+                      </p>
+                    </div>
+                    <button className="btn btn-secondary btn-sm" onClick={() => onNavigate("users")}>
+                      Manage Approvals
+                    </button>
+                  </div>
+                  {isLoading ? (
+                    <div className="text-muted" style={{ fontSize: "var(--fs-sm)", padding: "6px 0" }}>Loading pending users...</div>
+                  ) : pendingUsers.length === 0 ? (
+                    <div className="text-muted" style={{ fontSize: "var(--fs-sm)", padding: "6px 0" }}>No pending user registrations at the moment.</div>
+                  ) : (
+                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                      {pendingUsers.slice(0, 4).map((user) => (
+                        <div
+                          key={user.id}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "10px",
+                            padding: "10px 12px",
+                            background: "var(--color-bg)",
+                            borderRadius: "10px",
+                            border: "1px solid var(--color-border)",
+                          }}
+                        >
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <span style={{ fontWeight: 600, fontSize: "var(--fs-sm)", color: "var(--color-text-primary)" }}>
+                                {user.full_name || user.name}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: "11px",
+                                  fontWeight: 600,
+                                  padding: "2px 8px",
+                                  borderRadius: "999px",
+                                  background: "#FEF3C7",
+                                  color: "#92400E",
+                                }}
+                              >
+                                {user.role}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: "var(--fs-xs)", color: "var(--color-text-secondary)", marginTop: "2px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                              @{user.name} · {user.email}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => onNavigate("users")}
+                            style={{ flexShrink: 0 }}
+                          >
+                            Review
+                          </button>
                         </div>
-                        <div>
-                          <div style={{ fontWeight: 600, fontSize: "var(--fs-sm)", color: "var(--color-text-primary)" }}>{tool.label}</div>
-                          <div style={{ fontSize: "11px", color: "var(--color-text-secondary)", fontWeight: 400, marginTop: "2px" }}>{tool.desc}</div>
-                        </div>
-                      </button>
-                    );
-                  })}
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

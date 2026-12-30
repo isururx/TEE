@@ -1,18 +1,78 @@
-import React, { useState } from "react";
-import { CheckCircle2, KeyRound, Leaf, Mail, ShieldCheck } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { CheckCircle2, Clock, Eye, EyeOff, KeyRound, Leaf, Mail, ShieldCheck } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
 
 export default function ForgotPassword({ onNavigate = () => {} }) {
   const [step, setStep] = useState("email");
   const [email, setEmail] = useState("");
-  const [otp, setOtp] = useState("");
+  const [otp, setOtp] = useState(["", "", "", "", "", ""]);
+  const otpRefs = [useRef(null), useRef(null), useRef(null), useRef(null), useRef(null), useRef(null)];
   const [resetToken, setResetToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [resendTimer, setResendTimer] = useState(300);
+
+  useEffect(() => {
+    if (step === "otp") {
+      otpRefs[0]?.current?.focus();
+    }
+  }, [step]);
+
+  useEffect(() => {
+    if (step !== "otp" || resendTimer <= 0) return undefined;
+    const interval = setInterval(() => {
+      setResendTimer((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [step, resendTimer]);
+
+  const formatTimer = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const handleOtpChange = (index, value) => {
+    if (!/^\d*$/.test(value)) return;
+    setError("");
+    const next = [...otp];
+    next[index] = value.length > 1 ? value.slice(-1) : value;
+    setOtp(next);
+    if (value && index < 5) {
+      otpRefs[index + 1]?.current?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index, e) => {
+    if (e.key === "Backspace") {
+      if (!otp[index] && index > 0) {
+        otpRefs[index - 1]?.current?.focus();
+        const next = [...otp];
+        next[index - 1] = "";
+        setOtp(next);
+      }
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      otpRefs[index - 1]?.current?.focus();
+    } else if (e.key === "ArrowRight" && index < 5) {
+      otpRefs[index + 1]?.current?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").trim();
+    if (/^\d{6}$/.test(pasted)) {
+      setOtp(pasted.split(""));
+      otpRefs[5]?.current?.focus();
+      setError("");
+    }
+  };
 
   const request = async (path, body) => {
     const response = await fetch(`${API_BASE_URL}/api/auth/${path}`, {
@@ -32,6 +92,8 @@ export default function ForgotPassword({ onNavigate = () => {} }) {
     setLoading(true);
     try {
       await request("forgot-password", { email: email.trim() });
+      setOtp(["", "", "", "", "", ""]);
+      setResendTimer(300);
       setStep("otp");
       setMessage("A password reset code has been sent to your email address.");
     } catch (err) {
@@ -45,13 +107,40 @@ export default function ForgotPassword({ onNavigate = () => {} }) {
     event.preventDefault();
     setError("");
     setMessage("");
+    const code = otp.join("");
+    if (code.length !== 6) {
+      setError("Please enter all 6 digits of the verification code.");
+      return;
+    }
+    if (resendTimer === 0) {
+      setError("Verification code has expired. Please click Resend.");
+      return;
+    }
     setLoading(true);
     try {
-      const data = await request("verify-reset-otp", { email: email.trim(), otp: otp.trim() });
+      const data = await request("verify-reset-otp", { email: email.trim(), otp: code });
       if (!data.reset_token) throw new Error("The server did not return a reset token. Please try again.");
       setResetToken(data.reset_token);
       setStep("password");
       setMessage("Email verified. You can now create a new password.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (loading) return;
+    setError("");
+    setMessage("");
+    setLoading(true);
+    try {
+      await request("forgot-password", { email: email.trim() });
+      setOtp(["", "", "", "", "", ""]);
+      setResendTimer(300);
+      setMessage("A new verification code has been sent to your email.");
+      otpRefs[0]?.current?.focus();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -162,20 +251,115 @@ export default function ForgotPassword({ onNavigate = () => {} }) {
           )}
 
           {step === "otp" && (
-            <form onSubmit={handleVerifyOtp} className="flex-col" style={{ gap: "var(--space-4)" }}>
-              <label style={labelStyle} htmlFor="reset-otp">6-digit verification code</label>
-              <input id="reset-otp" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required value={otp} onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, "").slice(0, 6))} placeholder="Enter 6-digit code" style={{ ...inputStyle, textAlign: "center", letterSpacing: "0.4em", fontSize: "var(--fs-xl)" }} />
-              <button className="btn-primary" type="submit" disabled={loading || otp.length !== 6} style={{ width: "100%", justifyContent: "center" }}>{loading ? "Verifying..." : "Verify code"}</button>
-              <button className="btn-outline" type="button" onClick={() => { setStep("email"); setOtp(""); setMessage(""); setError(""); }} style={{ width: "100%", justifyContent: "center" }}>Change email address</button>
+            <form onSubmit={handleVerifyOtp} className="flex-col" style={{ gap: "var(--space-5)" }}>
+              <div
+                className="flex-center"
+                style={{
+                  gap: "var(--space-2)",
+                  fontSize: "var(--fs-sm)",
+                  color: resendTimer > 0 ? "#4B5563" : "var(--color-danger)",
+                  fontWeight: "var(--fw-medium)",
+                }}
+              >
+                <Clock size={16} color={resendTimer > 0 ? "var(--color-primary)" : "var(--color-danger)"} />
+                <span>
+                  {resendTimer > 0
+                    ? `Code valid for: ${formatTimer(resendTimer)}`
+                    : "Code has expired. Please click Resend."}
+                </span>
+              </div>
+              <div
+                className="flex-center"
+                style={{
+                  gap: "var(--space-3)",
+                  justifyContent: "center",
+                }}
+              >
+                {otp.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={otpRefs[idx]}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleOtpChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                    onPaste={handleOtpPaste}
+                    style={{
+                      width: 48,
+                      height: 48,
+                      borderRadius: "var(--radius-full)",
+                      background: digit ? "#FFFFFF" : "#EDF7ED",
+                      border: digit ? "2px solid var(--color-primary)" : "2px solid #C8E6C9",
+                      textAlign: "center",
+                      fontSize: "var(--fs-xl)",
+                      fontWeight: "var(--fw-bold)",
+                      color: "#111827",
+                      outline: "none",
+                      transition: "all var(--transition-fast)",
+                      boxShadow: digit ? "var(--shadow-card)" : "none",
+                      cursor: "text",
+                    }}
+                    onFocus={(e) => {
+                      e.target.style.borderColor = "var(--color-primary)";
+                      e.target.style.background = "#FFFFFF";
+                      e.target.style.boxShadow = "0 0 0 3px rgba(46, 125, 50, 0.2)";
+                      e.target.style.transform = "scale(1.06)";
+                    }}
+                    onBlur={(e) => {
+                      e.target.style.transform = "scale(1)";
+                      if (!digit) {
+                        e.target.style.borderColor = "#C8E6C9";
+                        e.target.style.background = "#EDF7ED";
+                        e.target.style.boxShadow = "none";
+                      } else {
+                        e.target.style.boxShadow = "var(--shadow-card)";
+                      }
+                    }}
+                    aria-label={`Digit ${idx + 1}`}
+                  />
+                ))}
+              </div>
+              <button className="btn-primary" type="submit" disabled={loading || otp.join("").length !== 6} style={{ width: "100%", justifyContent: "center" }}>
+                {loading ? "Verifying..." : "Verify code"}
+              </button>
+              <div style={{ display: "flex", justifyContent: "flex-start", alignItems: "center", fontSize: "var(--fs-xs)" }}>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={handleResendOtp}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "var(--color-primary)",
+                    fontWeight: "var(--fw-semibold)",
+                    cursor: loading ? "not-allowed" : "pointer",
+                    padding: 0,
+                  }}
+                >
+                  Resend OTP
+                </button>
+              </div>
             </form>
           )}
 
           {step === "password" && (
             <form onSubmit={handleResetPassword} className="flex-col" style={{ gap: "var(--space-4)" }}>
               <label style={labelStyle} htmlFor="new-password">New password</label>
-              <input id="new-password" type="password" required autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Enter new password" style={inputStyle} />
+              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                <input id="new-password" type={showNewPassword ? "text" : "password"} required autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Enter new password" style={{ ...inputStyle, paddingRight: 40 }} />
+                <button type="button" onClick={() => setShowNewPassword((p) => !p)} aria-label={showNewPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 12, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}>
+                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               <label style={labelStyle} htmlFor="confirm-password">Confirm new password</label>
-              <input id="confirm-password" type="password" required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" style={inputStyle} />
+              <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                <input id="confirm-password" type={showConfirmPassword ? "text" : "password"} required autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Re-enter new password" style={{ ...inputStyle, paddingRight: 40 }} />
+                <button type="button" onClick={() => setShowConfirmPassword((p) => !p)} aria-label={showConfirmPassword ? "Hide password" : "Show password"} style={{ position: "absolute", right: 12, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}>
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               <button className="btn-primary" type="submit" disabled={loading} style={{ width: "100%", justifyContent: "center" }}>{loading ? "Updating password..." : "Reset password"}</button>
             </form>
           )}

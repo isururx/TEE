@@ -11,6 +11,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { API_BASE_URL, authFetch, clearStoredAuthSession } from "../services/authFetch.js";
+import { validateAddress, validateDob, validatePersonName, validatePhone } from "../services/validators.js";
 
 export default function CompleteProfile({ onNavigate = () => {} }) {
   const storedUser = useMemo(() => {
@@ -42,14 +43,30 @@ export default function CompleteProfile({ onNavigate = () => {} }) {
     e.preventDefault();
     setError("");
 
-    if (!form.phone_num.trim() || form.phone_num.replace(/\D/g, "").length < 7) {
-      setError("Please enter a valid phone number.");
+    const phoneErr = validatePhone(form.phone_num, true);
+    if (phoneErr) {
+      setError(phoneErr);
       return;
     }
 
     if (isWorker) {
-      if (!form.full_name.trim() || !form.nic.trim() || !form.dob || !form.address.trim()) {
-        setError("Full name, NIC, date of birth, and address are required for Field Workers.");
+      const nameErr = validatePersonName(form.full_name, "Full name", true);
+      if (nameErr) {
+        setError(nameErr);
+        return;
+      }
+      if (!form.nic.trim() || !/^\d{12}$/.test(form.nic.trim())) {
+        setError("NIC must be exactly 12 digits (numbers only).");
+        return;
+      }
+      const dobErr = validateDob(form.dob, true, 16);
+      if (dobErr) {
+        setError(dobErr);
+        return;
+      }
+      const addrErr = validateAddress(form.address, true);
+      if (addrErr) {
+        setError(addrErr);
         return;
       }
     }

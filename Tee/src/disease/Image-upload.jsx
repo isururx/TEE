@@ -38,11 +38,10 @@ const Image = ({ onNavigate = () => {} }) => {
               <h1 className="text-gradient">Drag And drop Your Image</h1>
             </div>
           </main>
-
-          <Footer />
         </div>
       </div>
 
+      <Footer />
     </div>
   );
 };

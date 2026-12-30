@@ -2,6 +2,14 @@ import React, { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL } from "../services/authFetch.js";
+import {
+  validateAddress,
+  validateDob,
+  validateEmail,
+  validatePersonName,
+  validatePhone,
+  validateUsername,
+} from "../services/validators.js";
 
 const initialForm = {
   username: "",
@@ -59,15 +67,30 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
 
   const validate = () => {
     const e = {};
-    const req = (k, msg) => { if (!form[k]?.trim()) e[k] = msg; };
-    req("username", "Username is required");
-    if (!form.email?.trim() || !form.email.includes("@")) e.email = "Valid email is required";
-    req("firstName", "First name is required");
-    req("lastName", "Last name is required");
-    req("nic", "NIC is required");
-    req("address", "Address is required");
-    if (!form.dob) e.dob = "Date of birthday is required";
-    req("phone1", "Phone number is required");
+    const usernameErr = validateUsername(form.username, "Username");
+    if (usernameErr) e.username = usernameErr;
+
+    const emailErr = validateEmail(form.email);
+    if (emailErr) e.email = emailErr;
+
+    const firstErr = validatePersonName(form.firstName, "First name", true);
+    if (firstErr) e.firstName = firstErr;
+
+    const lastErr = validatePersonName(form.lastName, "Last name", true);
+    if (lastErr) e.lastName = lastErr;
+
+    const nicTrimmed = (form.nic || "").trim();
+    if (!nicTrimmed) e.nic = "NIC is required";
+    else if (!/^\d{12}$/.test(nicTrimmed)) e.nic = "NIC must be exactly 12 digits (numbers only)";
+
+    const addrErr = validateAddress(form.address, true);
+    if (addrErr) e.address = addrErr;
+
+    const dobErr = validateDob(form.dob, true, 16);
+    if (dobErr) e.dob = dobErr;
+
+    const phoneErr = validatePhone(form.phone1, true);
+    if (phoneErr) e.phone1 = phoneErr;
 
     if (!form.password) e.password = "Password is required";
     else if (form.password.length < 6) e.password = "Password must be at least 6 characters";

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Pencil, Phone, MapPin, Mail, ArrowLeft, Camera, Lock, X } from "lucide-react";
+import { Pencil, Phone, MapPin, Mail, ArrowLeft, Camera, Lock, Eye, EyeOff, X, Trash2 } from "lucide-react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
@@ -63,8 +63,10 @@ export default function UserProfile({ onNavigate = () => { } }) {
     return initialProfile;
   });
   const [isEditing, setIsEditing] = useState(false);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [isPwModalOpen, setIsPwModalOpen] = useState(false);
-  const [pwForm, setPwForm] = useState({ current_password: "", new_password: "", confirm_password: "" });
+  const [pwForm, setPwForm] = useState({ new_password: "", confirm_password: "" });
+  const [showPw, setShowPw] = useState({ next: false, confirm: false });
   const [pwMsg, setPwMsg] = useState("");
   const [pwErr, setPwErr] = useState("");
   const [profileMsg, setProfileMsg] = useState("");
@@ -100,7 +102,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
         ...data,
         initials,
         phone: data.phone_num || prev.phone,
-        address: data.address || prev.address,
+        address: data.address ?? "",
       }));
     } catch {
       // ignore network error
@@ -125,13 +127,19 @@ export default function UserProfile({ onNavigate = () => { } }) {
             address: updatedData.address,
           }),
         });
-        if (res.ok) {
-          const saved = await res.json();
-          updatedData = { ...updatedData, ...saved, phone: saved.phone_num };
-          setProfileMsg("Profile updated successfully!");
-          setTimeout(() => setProfileMsg(""), 3000);
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.detail || "Unable to update profile.");
         }
-      } catch {}
+        const saved = await res.json();
+        updatedData = { ...updatedData, ...saved, phone: saved.phone_num };
+        setProfileMsg("Profile updated successfully!");
+        setTimeout(() => setProfileMsg(""), 3000);
+      } catch (err) {
+        if (err instanceof Error && err.message) {
+          throw err;
+        }
+      }
     }
     setUser((prev) => {
       const next = { ...prev, ...updatedData };
@@ -161,7 +169,39 @@ export default function UserProfile({ onNavigate = () => { } }) {
       if (res.ok) {
         const data = await res.json();
         setUser((prev) => ({ ...prev, profile_image: data.profile_image }));
+        try {
+          const stored = localStorage.getItem("user");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            localStorage.setItem("user", JSON.stringify({ ...parsed, profile_image: data.profile_image }));
+            window.dispatchEvent(new Event("tee-user-updated"));
+          }
+        } catch {}
         setProfileMsg("Profile photo updated!");
+        setTimeout(() => setProfileMsg(""), 3000);
+      }
+    } catch {}
+  };
+
+  const handleAvatarRemove = async () => {
+    const uid = user.id || getActiveUserId();
+    if (!uid) return;
+    try {
+      const res = await authFetch(`${API_BASE_URL}/api/users/${uid}/avatar`, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setUser((prev) => ({ ...prev, profile_image: null }));
+        try {
+          const stored = localStorage.getItem("user");
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            localStorage.setItem("user", JSON.stringify({ ...parsed, profile_image: null }));
+            window.dispatchEvent(new Event("tee-user-updated"));
+          }
+        } catch {}
+        setIsAvatarModalOpen(false);
+        setProfileMsg("Profile photo removed!");
         setTimeout(() => setProfileMsg(""), 3000);
       }
     } catch {}
@@ -186,7 +226,6 @@ export default function UserProfile({ onNavigate = () => { } }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          current_password: pwForm.current_password,
           new_password: pwForm.new_password,
         }),
       });
@@ -196,7 +235,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
         return;
       }
       setPwMsg("Password updated successfully!");
-      setPwForm({ current_password: "", new_password: "", confirm_password: "" });
+      setPwForm({ new_password: "", confirm_password: "" });
       setTimeout(() => setIsPwModalOpen(false), 1200);
     } catch {
       setPwErr("Network error while updating password.");
@@ -206,8 +245,8 @@ export default function UserProfile({ onNavigate = () => { } }) {
   const statusItems = [
     { label: "Role", value: user.role },
     { label: "Employee ID", value: user.employeeId },
-    { label: "Joined", value: user.joined || "Jan 2021" },
-    { label: "Tenure", value: user.tenure || "3 years" },
+    { label: "Joined", value: user.joined || "—" },
+    { label: "Tenure", value: user.tenure || "—" },
   ];
 
   const contactItems = [
@@ -270,9 +309,14 @@ export default function UserProfile({ onNavigate = () => { } }) {
           {/* Profile Container */}
           <div style={{ maxWidth: 1024, margin: "0 auto", padding: "0 var(--space-6)" }}>
             {/* Avatar & Edit Action */}
-            <div className="flex-between" style={{ alignItems: "flex-end", marginTop: -70, marginBottom: "var(--space-8)", flexWrap: "wrap", gap: "var(--space-4)" }}>
-              <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-5)" }}>
+            <div className="flex-between" style={{ alignItems: "flex-end", marginTop: -60, marginBottom: "var(--space-8)", flexWrap: "wrap", gap: "var(--space-4)" }}>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--space-4)", flexWrap: "wrap", minWidth: 0 }}>
                 <div
+                  className="profile-avatar-circle"
+                  onClick={() => {
+                    if (user.profile_image) setIsAvatarModalOpen(true);
+                  }}
+                  title={user.profile_image ? "Click to view or remove photo" : undefined}
                   style={{
                     position: "relative",
                     width: 140,
@@ -289,6 +333,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
                     color: "#FFFFFF",
                     userSelect: "none",
                     overflow: "hidden",
+                    cursor: user.profile_image ? "pointer" : "default",
                   }}
                 >
                   {user.profile_image ? (
@@ -302,6 +347,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
                   )}
                   <label
                     title="Upload Profile Photo"
+                    onClick={(e) => e.stopPropagation()}
                     style={{
                       position: "absolute",
                       bottom: 6,
@@ -329,7 +375,7 @@ export default function UserProfile({ onNavigate = () => { } }) {
                 </div>
               </div>
 
-              <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-3)" }}>
+              <div style={{ display: "flex", gap: "var(--space-2)", marginBottom: "var(--space-3)", flexWrap: "wrap" }}>
                 <button
                   type="button"
                   className="btn-secondary"
@@ -401,6 +447,56 @@ export default function UserProfile({ onNavigate = () => { } }) {
         onSave={handleSave}
       />
 
+      {/* ---- Profile Photo Preview & Remove Modal ---- */}
+      {isAvatarModalOpen && user.profile_image && (
+        <div className="modal-backdrop" onClick={() => setIsAvatarModalOpen(false)}>
+          <div className="modal-card" style={{ maxWidth: 420, textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ marginBottom: 16 }}>
+              <h2 className="section-title" style={{ margin: 0 }}>Profile Photo</h2>
+              <button type="button" className="btn-icon" onClick={() => setIsAvatarModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", marginBottom: 18 }}>
+              <img
+                src={user.profile_image.startsWith("http") ? user.profile_image : `${API_BASE_URL}${user.profile_image}`}
+                alt={user.name}
+                style={{
+                  width: 240,
+                  height: 240,
+                  borderRadius: "50%",
+                  objectFit: "cover",
+                  border: "4px solid var(--color-primary)",
+                  boxShadow: "var(--shadow-card)",
+                }}
+              />
+            </div>
+            <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap" }}>
+              <label className="btn-secondary" style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <Camera size={15} /> Change Photo
+                <input
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    handleAvatarUpload(e);
+                    setIsAvatarModalOpen(false);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ background: "#DC2626", borderColor: "#DC2626", display: "inline-flex", alignItems: "center", gap: 6 }}
+                onClick={handleAvatarRemove}
+              >
+                <Trash2 size={15} /> Remove Photo
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ---- Change Password Modal ---- */}
       {isPwModalOpen && (
         <div className="modal-backdrop" onClick={() => setIsPwModalOpen(false)}>
@@ -415,36 +511,48 @@ export default function UserProfile({ onNavigate = () => { } }) {
             {pwMsg && <div style={{ color: "#16A34A", marginBottom: 10, fontSize: "0.85rem" }}>{pwMsg}</div>}
             <form onSubmit={handleChangePassword} className="flex-col gap-sm">
               <div className="form-group">
-                <label className="form-label">Current Password</label>
-                <input
-                  type="password"
-                  className="input-primary"
-                  required
-                  value={pwForm.current_password}
-                  onChange={(e) => setPwForm((p) => ({ ...p, current_password: e.target.value }))}
-                />
-              </div>
-              <div className="form-group">
                 <label className="form-label">New Password</label>
-                <input
-                  type="password"
-                  className="input-primary"
-                  required
-                  minLength={6}
-                  value={pwForm.new_password}
-                  onChange={(e) => setPwForm((p) => ({ ...p, new_password: e.target.value }))}
-                />
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <input
+                    type={showPw.next ? "text" : "password"}
+                    className="input-primary"
+                    required
+                    minLength={6}
+                    value={pwForm.new_password}
+                    onChange={(e) => setPwForm((p) => ({ ...p, new_password: e.target.value }))}
+                    style={{ width: "100%", paddingRight: 38 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((p) => ({ ...p, next: !p.next }))}
+                    aria-label={showPw.next ? "Hide password" : "Show password"}
+                    style={{ position: "absolute", right: 10, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}
+                  >
+                    {showPw.next ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
               <div className="form-group">
                 <label className="form-label">Confirm New Password</label>
-                <input
-                  type="password"
-                  className="input-primary"
-                  required
-                  minLength={6}
-                  value={pwForm.confirm_password}
-                  onChange={(e) => setPwForm((p) => ({ ...p, confirm_password: e.target.value }))}
-                />
+                <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+                  <input
+                    type={showPw.confirm ? "text" : "password"}
+                    className="input-primary"
+                    required
+                    minLength={6}
+                    value={pwForm.confirm_password}
+                    onChange={(e) => setPwForm((p) => ({ ...p, confirm_password: e.target.value }))}
+                    style={{ width: "100%", paddingRight: 38 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((p) => ({ ...p, confirm: !p.confirm }))}
+                    aria-label={showPw.confirm ? "Hide password" : "Show password"}
+                    style={{ position: "absolute", right: 10, background: "none", border: "none", padding: 4, display: "flex", alignItems: "center", color: "#6B7280", cursor: "pointer" }}
+                  >
+                    {showPw.confirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 12 }}>
                 <button type="button" className="btn-secondary" onClick={() => setIsPwModalOpen(false)}>

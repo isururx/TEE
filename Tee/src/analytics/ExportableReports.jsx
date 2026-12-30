@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Download, FileSpreadsheet, FileText, RefreshCw } from "lucide-react";
 import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
@@ -17,9 +17,8 @@ const REPORT_OPTIONS = [
 ];
 
 export default function ExportableReports({ onNavigate = () => {} }) {
-  const initialDates = useMemo(getInitialGlobalDateRange, []);
   const [reportType, setReportType] = useState("overview");
-  const [dates, setDates] = useState(initialDates);
+  const [dates, setDates] = useState(() => getInitialGlobalDateRange());
   const [filters, setFilters] = useState({
     block_id: "",
     worker_id: "",
@@ -34,7 +33,6 @@ export default function ExportableReports({ onNavigate = () => {} }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const isBlockHealth = reportType === "block_health";
   const isInventory = reportType === "inventory";
   const isWorker = reportType === "worker";
   const showBlock = ["overview", "yield", "worker", "block_health"].includes(reportType);
