@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Login from "./auth/Login.jsx";
 import ForgotPassword from "./auth/ForgotPassword.jsx";
@@ -12,7 +12,6 @@ import DiseaseDetection from "./disease/DiseaseDetection.jsx";
 import AdminDashboard from "./dashboards/admin_dashboard.jsx";
 import ManagerDashboard from "./dashboards/manager_dashboard.jsx";
 import SupervisorDashboard from "./dashboards/supervisor_dashboard.jsx";
-import SupervisorDashboardMobile from "./dashboards/supervisor_dashboard_mobile.jsx";
 import WorkerDashboard from "./dashboards/worker_dashboard.jsx";
 import StateAnalytics from "./analytics/stateAnalytics.jsx";
 import YieldProductivity from "./analytics/YieldProductivity.jsx";
@@ -155,9 +154,6 @@ function RequireAuth({ allowedRoles = ALL_ROLES, allowIncomplete = false, childr
 function App() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [isMobile, setIsMobile] = useState(
-    typeof window !== "undefined" ? window.innerWidth < 768 : false
-  );
 
   const handleNavigate = useCallback(
     (pageKey) => {
@@ -209,7 +205,6 @@ function App() {
   }, [navigate]);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
     const handleGlobalNavigate = (event) => {
       if (event?.detail) {
         handleNavigate(event.detail);
@@ -220,11 +215,9 @@ function App() {
         navigate("/login", { replace: true });
       }
     };
-    window.addEventListener("resize", handleResize);
     window.addEventListener("tee-navigate", handleGlobalNavigate);
     window.addEventListener("storage", handleStorageChange);
     return () => {
-      window.removeEventListener("resize", handleResize);
       window.removeEventListener("tee-navigate", handleGlobalNavigate);
       window.removeEventListener("storage", handleStorageChange);
     };
@@ -297,11 +290,7 @@ function App() {
         path="/supervisor-dashboard"
         element={
           <RequireAuth allowedRoles={["supervisor"]}>
-            {isMobile ? (
-              <SupervisorDashboardMobile onNavigate={handleNavigate} />
-            ) : (
-              <SupervisorDashboard onNavigate={handleNavigate} />
-            )}
+            <SupervisorDashboard onNavigate={handleNavigate} />
           </RequireAuth>
         }
       />
