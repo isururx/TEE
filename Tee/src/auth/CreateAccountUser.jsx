@@ -19,6 +19,7 @@ const initialForm = {
   nic: "",
   address: "",
   dob: "",
+  role: "Worker",
   phone1: "",
   phone2: "",
   password: "",
@@ -120,6 +121,7 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
           nic: form.nic.trim(),
           address: form.address.trim(),
           dob: form.dob,
+          role: form.role,
           phone_num: form.phone1.trim(),
           password: form.password,
         }),
@@ -329,7 +331,7 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
             error={errors.address}
           />
 
-          {/* Row 5: Date of birthday — left half */}
+          {/* Row 5: Date of birthday + Role — side by side */}
           <div className="grid-2">
             <InputField
               label="Date of birthday"
@@ -340,7 +342,19 @@ export default function CreateAccountUser({ onNavigate = () => { } }) {
               onChange={update("dob")}
               error={errors.dob}
             />
-            <div />
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label">Role</label>
+              <select
+                className="input-primary"
+                value={form.role}
+                onChange={update("role")}
+              >
+                <option value="Worker">Worker</option>
+                <option value="Supervisor">Supervisor</option>
+                <option value="Manager">Manager</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
           </div>
 
           {/* Row 6: Phone Number + Phone number 2 — side by side */}

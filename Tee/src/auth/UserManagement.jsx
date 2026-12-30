@@ -21,7 +21,13 @@ import Header from "../common components/header.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import Footer from "../common components/footer.jsx";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
-import { validateEmail, validatePhone, validateUsername } from "../services/validators.js";
+import {
+  validateAddress,
+  validateDob,
+  validateEmail,
+  validatePhone,
+  validateUsername,
+} from "../services/validators.js";
 
 const ROLES = ["Admin", "Manager", "Supervisor", "Worker"];
 const PAGE_SIZE = 10;
@@ -79,15 +85,22 @@ export default function UserManagement({ onNavigate = () => {} }) {
   const [modalError, setModalError] = useState("");
   const [showSinglePassword, setShowSinglePassword] = useState(false);
 
+  const [blocks, setBlocks] = useState([]);
+
   // Single user form
-  const [singleForm, setSingleForm] = useState({
+  const emptySingleForm = {
     name: "",
     email: "",
     phone_num: "",
     role: "Worker",
     password: "",
     status: "active",
-  });
+    nic: "",
+    dob: "",
+    address: "",
+    assigned_block: "",
+  };
+  const [singleForm, setSingleForm] = useState(emptySingleForm);
 
   const currentUserId = useMemo(() => {
     try {
@@ -125,6 +138,23 @@ export default function UserManagement({ onNavigate = () => {} }) {
   useEffect(() => {
     loadUsers();
   }, [loadUsers]);
+
+  useEffect(() => {
+    let active = true;
+    authFetch(`${API_BASE_URL}/api/blocks`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data) ? data : data.blocks ?? data.items ?? [];
+        setBlocks(list);
+      })
+      .catch(() => {
+        // Non-blocking fallback for optional block dropdown
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Summary counts
   const summary = useMemo(() => {
@@ -207,34 +237,67 @@ export default function UserManagement({ onNavigate = () => {} }) {
     setModalError("");
     const emailTrimmed = singleForm.email.trim();
     const phoneTrimmed = singleForm.phone_num.trim();
-    const err =
+    const isWorker = singleForm.role === "Worker";
+    const nicTrimmed = singleForm.nic.trim();
+    const addressTrimmed = singleForm.address.trim();
+
+    let err =
       validateUsername(singleForm.name, "Username") ||
       validateEmail(emailTrimmed) ||
-      validatePhone(phoneTrimmed, false) ||
+      validatePhone(phoneTrimmed, isWorker) ||
       (singleForm.password.length < 6 ? "Password must be at least 6 characters." : "");
+
+    if (!err && isWorker) {
+      if (!nicTrimmed) {
+        err = "NIC is required for Worker accounts.";
+      } else if (!/^\d{10,12}$/.test(nicTrimmed)) {
+        err = "NIC must be 10 to 12 digits (numbers only).";
+      } else {
+        err =
+          validateDob(singleForm.dob, true, 16) ||
+          validateAddress(addressTrimmed, true);
+      }
+    }
+
     if (err) {
       setModalError(err);
       return;
     }
+
+    const payload = {
+      name: singleForm.name.trim(),
+      email: emailTrimmed,
+      phone_num: phoneTrimmed || null,
+      role: singleForm.role,
+      password: singleForm.password,
+      status: singleForm.status,
+    };
+
+    if (isWorker) {
+      payload.nic = nicTrimmed;
+      payload.dob = singleForm.dob;
+      payload.address = addressTrimmed;
+      payload.assigned_block = singleForm.assigned_block
+        ? Number(singleForm.assigned_block)
+        : null;
+    }
+
     setIsSubmitting(true);
     try {
       const res = await authFetch(`${API_BASE_URL}/api/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(singleForm),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || "Unable to create user.");
       setShowAddModal(false);
-      setSingleForm({
-        name: "",
-        email: "",
-        phone_num: "",
-        role: "Worker",
-        password: "",
-        status: "active",
-      });
-      showToast(`User "${data.name}" created successfully.`);
+      setSingleForm(emptySingleForm);
+      showToast(
+        isWorker
+          ? `Worker account "${data.name}" created and synced to Workers table.`
+          : `User "${data.name}" created successfully.`
+      );
       await loadUsers();
     } catch (err) {
       setModalError(err.message);
@@ -700,9 +763,12 @@ export default function UserManagement({ onNavigate = () => {} }) {
 
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                 <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label">Phone Number</label>
+                  <label className="form-label">
+                    Phone Number{singleForm.role === "Worker" ? " *" : ""}
+                  </label>
                   <input
                     className="input-primary"
+                    required={singleForm.role === "Worker"}
                     value={singleForm.phone_num}
                     onChange={(e) => setSingleForm((p) => ({ ...p, phone_num: e.target.value }))}
                     placeholder="0771234567"
@@ -723,6 +789,76 @@ export default function UserManagement({ onNavigate = () => {} }) {
                   </select>
                 </div>
               </div>
+
+              {singleForm.role === "Worker" && (
+                <div
+                  style={{
+                    padding: 12,
+                    borderRadius: "var(--radius-md)",
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-bg)",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ fontSize: "0.8rem", fontWeight: 600, color: "var(--color-primary)" }}>
+                    Required Worker Profile Details
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">NIC *</label>
+                      <input
+                        className="input-primary"
+                        required
+                        value={singleForm.nic}
+                        onChange={(e) =>
+                          setSingleForm((p) => ({ ...p, nic: e.target.value.replace(/\D/g, "").slice(0, 12) }))
+                        }
+                        placeholder="199912345678"
+                      />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label">Date of Birth *</label>
+                      <input
+                        type="date"
+                        className="input-primary"
+                        required
+                        value={singleForm.dob}
+                        onChange={(e) => setSingleForm((p) => ({ ...p, dob: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label">Address *</label>
+                    <input
+                      className="input-primary"
+                      required
+                      value={singleForm.address}
+                      onChange={(e) => setSingleForm((p) => ({ ...p, address: e.target.value }))}
+                      placeholder="Estate Quarters, Block A"
+                    />
+                  </div>
+                  <div className="form-group" style={{ marginBottom: 0 }}>
+                    <label className="form-label">Assigned Block (Optional)</label>
+                    <select
+                      className="input-primary"
+                      value={singleForm.assigned_block}
+                      onChange={(e) => setSingleForm((p) => ({ ...p, assigned_block: e.target.value }))}
+                    >
+                      <option value="">Unassigned</option>
+                      {blocks.map((b) => {
+                        const bId = b.id ?? b.block_id;
+                        return (
+                          <option key={bId} value={String(bId)}>
+                            {b.name || b.label || `Block ${bId}`}
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                </div>
+              )}
 
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label">Temporary Password</label>
