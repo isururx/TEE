@@ -20,11 +20,9 @@ import WorkerAttendanceCard from "./components/manager/WorkerAttendanceCard.jsx"
 import ManagerTaskOverviewCard from "./components/manager/ManagerTaskOverviewCard.jsx";
 import RecentActivitiesCard from "./components/manager/RecentActivitiesCard.jsx";
 import ImportantAlertsCard from "./components/manager/ImportantAlertsCard.jsx";
-import ManagerDashboardModals, { TEA_VARIETIES } from "./components/manager/ManagerDashboardModals.jsx";
+import ManagerDashboardModals from "./components/manager/ManagerDashboardModals.jsx";
+import { INIT_BLOCK, INIT_INV } from "./components/manager/managerConstants.js";
 import useManagerDashboardData from "./components/manager/useManagerDashboardData.js";
-
-const INIT_BLOCK = { id: "", area: "", variety: TEA_VARIETIES[0], plantDate: new Date().toISOString().slice(0, 10), supervisorId: "" };
-const INIT_INV = { name: "", category: "Fertilizers", unit: "kg", min_threshold: "10", supplier_id: "" };
 
 export default function ManagerDashboard({ onNavigate = () => {} }) {
   const [username] = useState(getStoredUsername);

@@ -3,15 +3,7 @@ import CreateTaskModal from "../../../worker_block/create_task.jsx";
 import BlockFormModal from "../../../worker_block/block_form_modal.jsx";
 import InventoryItemFormModal from "../../../inventory/InventoryItemFormModal.jsx";
 import ClearHistoryModal from "./ClearHistoryModal.jsx";
-
-export const TEA_VARIETIES = [
-  "Camellia sinensis var. assamica",
-  "TRI 2025",
-  "B.O.P. Hybrid",
-  "High Yield Clonal",
-  "UPASI-9",
-  "TV-1",
-];
+import { TEA_VARIETIES } from "./managerConstants.js";
 
 export default function ManagerDashboardModals({
   activeModal,
