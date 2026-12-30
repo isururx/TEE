@@ -14,12 +14,79 @@ import { downloadAnalyticsReport } from "../services/exportableReportsApi.js";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import { getStoredUsername } from "../services/userSession.js";
 import {
+  ArrowRight,
+  BarChart3,
   Calendar,
+  Camera,
   CheckCircle2,
+  CheckSquare,
+  Clock,
   Download,
+  Leaf,
+  Map as MapIcon,
   RefreshCw,
+  Send,
   ShieldCheck,
+  UserCheck,
+  UserX,
+  Users,
 } from "lucide-react";
+
+const formatNum = (value) => new Intl.NumberFormat().format(Number(value) || 0);
+
+function SectionHeader({ icon: Icon, title, subtitle, actionLabel, onAction }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "var(--space-2)",
+        marginBottom: "var(--space-4)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
+        {Icon && <Icon size={18} color="var(--color-primary)" />}
+        <div>
+          <h2
+            style={{
+              fontSize: "var(--fs-lg)",
+              fontWeight: "var(--fw-semibold)",
+              color: "var(--color-text-primary)",
+              margin: 0,
+            }}
+          >
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="text-muted" style={{ fontSize: "var(--fs-xs)", margin: "2px 0 0" }}>
+              {subtitle}
+            </p>
+          )}
+        </div>
+      </div>
+      {actionLabel && onAction && (
+        <button
+          type="button"
+          className="btn-ghost"
+          onClick={onAction}
+          style={{
+            fontSize: "var(--fs-xs)",
+            color: "var(--color-primary)",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            padding: "4px 8px",
+          }}
+        >
+          <span>{actionLabel}</span>
+          <ArrowRight size={14} />
+        </button>
+      )}
+    </div>
+  );
+}
 
 /**
  * SupervisorDashboard Component
@@ -149,6 +216,105 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
       setExportingReport(null);
     }
   };
+
+  const affectedBlockCount = assignedBlocks.filter((b) => b.disease_alert_count > 0).length;
+  const activeWorkersCount = workers.filter((w) => w.status === "Active").length;
+
+  const kpiCards = [
+    {
+      id: "blocks",
+      label: "Assigned Blocks",
+      value: formatNum(assignedBlocks.length),
+      sub: `${affectedBlockCount} needing attention`,
+      icon: MapIcon,
+      accent: "#1B5E20",
+      bg: "#EBF6EC",
+      target: "BlockManagement",
+    },
+    {
+      id: "workers",
+      label: "Assigned Workers",
+      value: formatNum(attendanceSummary.total_workers),
+      sub: `${activeWorkersCount} active under your blocks`,
+      icon: Users,
+      accent: "#0369A1",
+      bg: "#E0F2FE",
+      target: "WorkerManagement",
+    },
+    {
+      id: "present",
+      label: "Present Today",
+      value: formatNum(attendanceSummary.present_today),
+      sub: `${attendanceSummary.attendance_percentage}% attendance rate`,
+      icon: UserCheck,
+      accent: "#059669",
+      bg: "#ECFDF5",
+      target: "attendance",
+    },
+    {
+      id: "absent",
+      label: "Absent Today",
+      value: formatNum(attendanceSummary.absent_today),
+      sub: `${attendanceSummary.unmarked_today} unmarked today`,
+      icon: UserX,
+      accent: attendanceSummary.absent_today > 0 ? "#B91C1C" : "#4B5563",
+      bg: attendanceSummary.absent_today > 0 ? "#FEF2F2" : "#F3F4F6",
+      target: "attendance",
+    },
+    {
+      id: "tasks",
+      label: "Assigned Tasks",
+      value: formatNum(taskSummary.total),
+      sub: `${taskSummary.pending} Pending · ${taskSummary.completed} Done · ${taskSummary.overdue} Overdue`,
+      icon: CheckSquare,
+      accent: "#B45309",
+      bg: "#FFFBEB",
+      target: "TaskManagement",
+    },
+  ];
+
+  const quickActions = [
+    {
+      id: "detection",
+      label: "Disease Detection",
+      hint: "Scan leaf images",
+      icon: Camera,
+      color: "#047857",
+      onClick: () => onNavigate("detection"),
+    },
+    {
+      id: "attendance",
+      label: "Attendance",
+      hint: "Daily check-ins",
+      icon: Clock,
+      color: "#059669",
+      onClick: () => onNavigate("attendance"),
+    },
+    {
+      id: "assignTask",
+      label: "Assign Task",
+      hint: "Dispatch field work",
+      icon: Send,
+      color: "#B45309",
+      onClick: () => setActiveModal("assignTask"),
+    },
+    {
+      id: "blocks",
+      label: "Assigned Blocks",
+      hint: "Inspect sectors",
+      icon: MapIcon,
+      color: "#1B5E20",
+      onClick: () => onNavigate("BlockManagement"),
+    },
+    {
+      id: "workers",
+      label: "Field Workers",
+      hint: "View team roster",
+      icon: Users,
+      color: "#0369A1",
+      onClick: () => onNavigate("WorkerManagement"),
+    },
+  ];
 
   const notificationCount =
     diseaseAlerts.length + inventoryAlerts.out_of_stock_count + taskSummary.overdue;
@@ -405,6 +571,159 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
                 <RefreshCw size={13} />
                 <span>{isRefreshing ? "Syncing..." : "Refresh"}</span>
               </button>
+            </section>
+
+            {/* 3. Assigned KPI Show Cards */}
+            <section>
+              <SectionHeader
+                icon={BarChart3}
+                title="My Field Summary"
+                subtitle="Real-time metrics strictly for your assigned plantation blocks and workers"
+                actionLabel="Block Health"
+                onAction={() => onNavigate("blockHealth")}
+              />
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))",
+                  gap: "var(--space-4)",
+                }}
+              >
+                {kpiCards.map((card) => {
+                  const IconComp = card.icon;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => onNavigate(card.target)}
+                      className="card"
+                      style={{
+                        textAlign: "left",
+                        cursor: "pointer",
+                        padding: "var(--space-4) var(--space-5)",
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        gap: "var(--space-3)",
+                        transition: "transform var(--transition-fast), border-color var(--transition-fast)",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = "translateY(-3px)";
+                        e.currentTarget.style.borderColor = "var(--color-primary)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = "translateY(0)";
+                        e.currentTarget.style.borderColor = "var(--color-border)";
+                      }}
+                    >
+                      <div className="flex-between">
+                        <span style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "var(--color-text-secondary)" }}>
+                          {card.label}
+                        </span>
+                        <div
+                          style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: "var(--radius-md)",
+                            background: card.bg,
+                            color: card.accent,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          <IconComp size={18} />
+                        </div>
+                      </div>
+                      <div>
+                        <div
+                          style={{
+                            fontSize: "var(--fs-2xl)",
+                            fontWeight: "var(--fw-bold)",
+                            color: "var(--color-text-primary)",
+                            lineHeight: 1.15,
+                          }}
+                        >
+                          {card.value}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: "11px", marginTop: 4 }}>
+                          {card.sub}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            {/* 4. Quick Access Shortcuts */}
+            <section>
+              <SectionHeader
+                icon={Leaf}
+                title="Quick Access"
+                subtitle="Daily field shortcuts for disease scanning, attendance, and task dispatch"
+              />
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(175px, 1fr))",
+                  gap: "var(--space-4)",
+                }}
+              >
+                {quickActions.map((act) => {
+                  const IconComp = act.icon;
+                  return (
+                    <button
+                      key={act.id}
+                      type="button"
+                      onClick={act.onClick}
+                      className="card"
+                      style={{
+                        cursor: "pointer",
+                        padding: "var(--space-4)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "var(--space-3)",
+                        textAlign: "left",
+                        transition: "transform var(--transition-fast), border-color var(--transition-fast)",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.transform = "translateY(-2px)";
+                        e.currentTarget.style.borderColor = "var(--color-primary)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.transform = "translateY(0)";
+                        e.currentTarget.style.borderColor = "var(--color-border)";
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: "var(--radius-md)",
+                          background: "var(--color-hover-green)",
+                          color: act.color,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <IconComp size={20} />
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: "var(--fs-sm)", fontWeight: 600, color: "var(--color-text-primary)" }}>
+                          {act.label}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: "11px" }}>
+                          {act.hint}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </section>
 
             {/* SUPERVISOR_SECTIONS_MARKER */}
