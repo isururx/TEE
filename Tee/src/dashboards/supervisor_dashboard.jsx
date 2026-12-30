@@ -14,6 +14,8 @@ import { downloadAnalyticsReport } from "../services/exportableReportsApi.js";
 import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 import { getStoredUsername } from "../services/userSession.js";
 import {
+  Activity,
+  AlertTriangle,
   ArrowRight,
   BarChart3,
   Bug,
@@ -1161,7 +1163,177 @@ export default function SupervisorDashboard({ onNavigate = () => {} }) {
               </div>
             </section>
 
-            {/* SUPERVISOR_SECTIONS_MARKER */}
+            {/* 7. Recent Block Activities & Inventory Alerts Row */}
+            <section
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 360px), 1fr))",
+                gap: "var(--space-6)",
+                alignItems: "stretch",
+              }}
+            >
+              {/* Recent Activities (Own Blocks Only) */}
+              <div className="card" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+                <div className="flex-between">
+                  <h3
+                    style={{
+                      fontSize: "var(--fs-md)",
+                      fontWeight: "var(--fw-semibold)",
+                      color: "var(--color-text-primary)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      margin: 0,
+                    }}
+                  >
+                    <Activity size={18} color="var(--color-primary)" />
+                    Recent Activities
+                  </h3>
+                  <span className="badge-info">My Blocks</span>
+                </div>
+
+                {recentActivities.length === 0 ? (
+                  <div
+                    className="text-muted"
+                    style={{
+                      fontSize: "var(--fs-xs)",
+                      padding: "var(--space-4)",
+                      background: "var(--color-bg)",
+                      borderRadius: "var(--radius-md)",
+                    }}
+                  >
+                    No field activities logged in your assigned blocks for this date range.
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                    {recentActivities.slice(0, 6).map((act) => (
+                      <div
+                        key={act.id}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          gap: "var(--space-3)",
+                          padding: "var(--space-3)",
+                          background: "var(--color-bg)",
+                          borderRadius: "var(--radius-sm)",
+                          fontSize: "var(--fs-xs)",
+                        }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, color: "var(--color-text-primary)" }}>
+                            {act.title}
+                          </div>
+                          <div className="text-muted" style={{ fontSize: "11px", marginTop: 2 }}>
+                            {act.block_label} · {act.operator}
+                          </div>
+                        </div>
+                        <span className="text-muted" style={{ fontSize: "10px", whiteSpace: "nowrap", flexShrink: 0 }}>
+                          {formatShortTime(act.timestamp)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Inventory Alerts (Read-Only Stock Information) */}
+              <div className="card" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+                <div className="flex-between" style={{ flexWrap: "wrap", gap: 8 }}>
+                  <h3
+                    style={{
+                      fontSize: "var(--fs-md)",
+                      fontWeight: "var(--fw-semibold)",
+                      color: "var(--color-text-primary)",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      margin: 0,
+                    }}
+                  >
+                    <AlertTriangle size={18} color="#D97706" />
+                    Inventory Alerts
+                  </h3>
+                  <div style={{ display: "flex", gap: "var(--space-2)" }}>
+                    <span className="badge-danger" style={{ fontSize: "10px" }}>
+                      {inventoryAlerts.out_of_stock_count} Out
+                    </span>
+                    <span className="badge-warning" style={{ fontSize: "10px" }}>
+                      {inventoryAlerts.low_stock_count} Low
+                    </span>
+                  </div>
+                </div>
+
+                {inventoryAlerts.items.length === 0 ? (
+                  <div
+                    style={{
+                      padding: "var(--space-4)",
+                      borderRadius: "var(--radius-md)",
+                      background: "#ECFDF5",
+                      border: "1px solid #A7F3D0",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      fontSize: "var(--fs-xs)",
+                      color: "#065F46",
+                    }}
+                  >
+                    <CheckCircle2 size={16} />
+                    <span>All required field supplies are sufficiently stocked.</span>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+                    {inventoryAlerts.items.slice(0, 5).map((item) => {
+                      const isCritical = item.severity === "Critical";
+                      return (
+                        <div
+                          key={item.id}
+                          style={{
+                            padding: "var(--space-3)",
+                            borderRadius: "var(--radius-md)",
+                            background: isCritical ? "#FEF2F2" : "#FFFBEB",
+                            border: `1px solid ${isCritical ? "#FECACA" : "#FDE68A"}`,
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "var(--space-3)",
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div>
+                            <div style={{ fontSize: "var(--fs-xs)", fontWeight: 600, color: "#111827" }}>
+                              {item.name}
+                            </div>
+                            <div className="text-muted" style={{ fontSize: "11px", marginTop: 2 }}>
+                              {item.category} · Current: {item.quantity} {item.unit} (Min: {item.min_threshold} {item.unit})
+                            </div>
+                          </div>
+                          <span className={isCritical ? "badge-danger" : "badge-warning"} style={{ fontSize: "10px" }}>
+                            {item.severity}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div style={{ marginTop: "auto", paddingTop: "var(--space-2)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+                  <span className="text-muted" style={{ fontSize: "11px" }}>
+                    Notify your Estate Manager to reorder critical supplies.
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    disabled={exportingReport !== null}
+                    onClick={() => handleExportReport("yield", "Daily Field Shift & Harvest Log")}
+                    style={{ fontSize: "11px", padding: "5px 10px" }}
+                  >
+                    <Download size={12} />
+                    <span>{exportingReport === "yield" ? "Exporting..." : "Shift Log PDF"}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
           </div>
         </main>
       </div>
