@@ -38,11 +38,14 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 				if (!workersResponse.ok || !blocksResponse.ok) throw new Error("Unable to load task assignment options.");
 				const workerPayload = await workersResponse.json();
 				const blockPayload = await blocksResponse.json();
-				const loadedWorkers = (Array.isArray(workerPayload) ? workerPayload : workerPayload.items ?? workerPayload.workers ?? []).map((worker) => ({
-					...worker,
-					id: worker.id ?? worker.worker_id,
-					name: worker.name ?? worker.full_name,
-				}));
+				const loadedWorkers = (Array.isArray(workerPayload) ? workerPayload : workerPayload.items ?? workerPayload.workers ?? [])
+					.map((worker) => ({
+						...worker,
+						id: worker.id ?? worker.worker_id,
+						name: worker.name ?? worker.full_name,
+						status: String(worker.status || "active").trim().toLowerCase(),
+					}))
+					.filter((worker) => worker.status === "active");
 				const loadedBlocks = (Array.isArray(blockPayload) ? blockPayload : blockPayload.items ?? blockPayload.blocks ?? []).map((block) => ({
 					id: block.id ?? block.block_id,
 					label: `Block ${block.id ?? block.block_id}`,
@@ -93,7 +96,10 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 					deadline: deadline ? `${deadline}T23:59:00` : null,
 				}),
 			});
-			if (!response.ok) throw new Error(`Unable to ${isEdit ? "update" : "create"} the task.`);
+			if (!response.ok) {
+				const errData = await response.json().catch(() => ({}));
+				throw new Error(errData.detail || `Unable to ${isEdit ? "update" : "create"} the task.`);
+			}
 			onSubmit(await response.json());
 			onClose();
 		} catch (submitError) {

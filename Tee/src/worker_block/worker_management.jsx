@@ -20,7 +20,22 @@ function normalizeWorker(w) {
 		phone_num: w.phone_num ?? "--",
 		assigned_block: w.assigned_block ?? null,
 		assigned_block_name: w.assigned_block_name ?? (w.assigned_block ? `Block ${w.assigned_block}` : "Unassigned"),
+		status: String(w.status || "active").trim().toLowerCase(),
 	};
+}
+
+function getWorkerStatusBadge(status) {
+	const s = String(status || "active").trim().toLowerCase();
+	if (s === "deactivated") {
+		return <span style={{ padding: "2px 8px", borderRadius: "var(--radius-full)", background: "#FFEBEE", color: "#C62828", fontWeight: "var(--fw-semibold)" }}>Deactivated</span>;
+	}
+	if (s === "hold") {
+		return <span style={{ padding: "2px 8px", borderRadius: "var(--radius-full)", background: "#E3F2FD", color: "#1565C0", fontWeight: "var(--fw-semibold)" }}>Hold</span>;
+	}
+	if (s === "pending") {
+		return <span style={{ padding: "2px 8px", borderRadius: "var(--radius-full)", background: "#FFF8E1", color: "#E65100", fontWeight: "var(--fw-semibold)" }}>Pending</span>;
+	}
+	return <span style={{ padding: "2px 8px", borderRadius: "var(--radius-full)", background: "#E8F5E9", color: "#2E7D32", fontWeight: "var(--fw-semibold)" }}>Active</span>;
 }
 
 export default function WorkerManagement({ onNavigate = () => {} }) {
@@ -57,7 +72,7 @@ export default function WorkerManagement({ onNavigate = () => {} }) {
 		const q = search.trim().toLowerCase();
 		if (!q) return workers;
 		return workers.filter((w) =>
-			[w.id, w.name, w.email, w.assigned_block_name].join(" ").toLowerCase().includes(q)
+			[w.id, w.name, w.email, w.assigned_block_name, w.status].join(" ").toLowerCase().includes(q)
 		);
 	}, [workers, search]);
 
@@ -163,7 +178,7 @@ export default function WorkerManagement({ onNavigate = () => {} }) {
 							<table className="table-modern" style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, minWidth: 800 }}>
 								<thead>
 									<tr>
-										{["ID", "Name", "NIC", "DOB", "Phone", "Email", "Assigned Block", "Actions"].map((h) => (
+										{["ID", "Name", "NIC", "DOB", "Phone", "Email", "Assigned Block", "Status", "Actions"].map((h) => (
 											<th key={h} style={{ padding: "var(--space-3) var(--space-4)", fontSize: "11px", fontWeight: "var(--fw-bold)", color: "var(--color-text-secondary)", background: "var(--color-hover-green)", borderBottom: "1px solid var(--color-border)" }}>
 												{h}
 											</th>
@@ -172,9 +187,9 @@ export default function WorkerManagement({ onNavigate = () => {} }) {
 								</thead>
 								<tbody>
 									{isLoading ? (
-										<tr><td colSpan={8} style={{ textAlign: "center", padding: "var(--space-8)", color: "var(--color-text-muted)" }}>Loading workers...</td></tr>
+										<tr><td colSpan={9} style={{ textAlign: "center", padding: "var(--space-8)", color: "var(--color-text-muted)" }}>Loading workers...</td></tr>
 									) : filtered.length === 0 ? (
-										<tr><td colSpan={8} style={{ textAlign: "center", padding: "var(--space-8)", color: "var(--color-text-muted)" }}>No workers found.</td></tr>
+										<tr><td colSpan={9} style={{ textAlign: "center", padding: "var(--space-8)", color: "var(--color-text-muted)" }}>No workers found.</td></tr>
 									) : filtered.map((w) => (
 										<tr key={w.id}>
 											<td style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--color-border)", fontWeight: "var(--fw-semibold)", fontSize: "var(--fs-xs)" }}>#{w.id}</td>
@@ -187,6 +202,9 @@ export default function WorkerManagement({ onNavigate = () => {} }) {
 												<span style={{ padding: "2px 8px", borderRadius: "var(--radius-full)", background: w.assigned_block ? "#E8F5E9" : "#F5F5F5", color: w.assigned_block ? "#2E7D32" : "#757575", fontWeight: "var(--fw-semibold)" }}>
 													{w.assigned_block_name}
 												</span>
+											</td>
+											<td style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--color-border)", fontSize: "var(--fs-xs)" }}>
+												{getWorkerStatusBadge(w.status)}
 											</td>
 											<td style={{ padding: "var(--space-3) var(--space-4)", borderBottom: "1px solid var(--color-border)" }}>
 												<div style={{ display: "flex", gap: "var(--space-2)" }}>
