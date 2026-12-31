@@ -8,7 +8,7 @@ import SettingsSecuritySection from "./components/settings/SettingsSecuritySecti
 import SettingsPreferencesSection from "./components/settings/SettingsPreferencesSection.jsx";
 import SettingsEstateSection from "./components/settings/SettingsEstateSection.jsx";
 
-const THEME_KEY = "tee_theme";
+const THEME_KEY = "tee-theme";
 const PREFS_KEY = "tee_notification_prefs";
 const TWO_FA_KEY = "tee_preferred_2fa_method";
 const ESTATE_KEY = "tee_estate_settings";
