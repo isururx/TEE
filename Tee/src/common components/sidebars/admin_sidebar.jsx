@@ -9,11 +9,14 @@ import {
   CheckSquare,
   Clock,
   Package,
+  PackageSearch,
+  ClipboardList,
   Truck,
   Camera,
   Settings,
   Shield,
   Leaf,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export default function AdminSidebar({
@@ -27,6 +30,11 @@ export default function AdminSidebar({
       items: [
         { key: "dashboard", label: "Admin Dashboard", icon: LayoutDashboard },
         { key: "analytics", label: "State Analytics", icon: BarChart3 },
+        { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
+        { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
+        { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
+        { key: "blockHealth", label: "Block Health Overview", icon: Map },
+        { key: "exportReports", label: "Exportable Reports", icon: FileSpreadsheet },
         { key: "activityLogs", label: "Activity Logs", icon: Activity },
       ],
     },
@@ -34,7 +42,6 @@ export default function AdminSidebar({
       label: "User & Access Control",
       items: [
         { key: "users", label: "User Management", icon: Users },
-        { key: "adminProfile", label: "Admin Profile", icon: Shield },
       ],
     },
     {
@@ -67,11 +74,6 @@ export default function AdminSidebar({
         overflow: "hidden",
       }}
     >
-      <div className="sidebar-brand" style={{ padding: "var(--space-4) var(--space-6)" }}>
-        <Leaf className="icon" size={20} color="var(--color-primary)" />
-        <span style={{ fontWeight: 700 }}>TEE Admin</span>
-      </div>
-
       <div
         style={{
           padding: "var(--space-2) var(--space-6) var(--space-4)",

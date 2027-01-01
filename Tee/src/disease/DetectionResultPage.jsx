@@ -192,10 +192,10 @@ export default function DetectionResultPage({
               </div>
             </div>
           </main>
-
-          <Footer />
         </div>
       </div>
+
+      <Footer />
     </div>
   );
 }

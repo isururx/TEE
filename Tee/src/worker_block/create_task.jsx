@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Play, Save } from "lucide-react";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 const fallbackBlocks = [];
 const fallbackWorkers = [];
@@ -31,17 +32,20 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 		async function loadOptions() {
 			try {
 				const [workersResponse, blocksResponse] = await Promise.all([
-					fetch("http://localhost:8000/api/workers", { signal: controller.signal }),
-					fetch("http://localhost:8000/api/blocks", { signal: controller.signal }),
+					authFetch(`${API_BASE_URL}/api/workers`, { signal: controller.signal }),
+					authFetch(`${API_BASE_URL}/api/blocks`, { signal: controller.signal }),
 				]);
 				if (!workersResponse.ok || !blocksResponse.ok) throw new Error("Unable to load task assignment options.");
 				const workerPayload = await workersResponse.json();
 				const blockPayload = await blocksResponse.json();
-				const loadedWorkers = (Array.isArray(workerPayload) ? workerPayload : workerPayload.items ?? workerPayload.workers ?? []).map((worker) => ({
-					...worker,
-					id: worker.id ?? worker.worker_id,
-					name: worker.name ?? worker.full_name,
-				}));
+				const loadedWorkers = (Array.isArray(workerPayload) ? workerPayload : workerPayload.items ?? workerPayload.workers ?? [])
+					.map((worker) => ({
+						...worker,
+						id: worker.id ?? worker.worker_id,
+						name: worker.name ?? worker.full_name,
+						status: String(worker.status || "active").trim().toLowerCase(),
+					}))
+					.filter((worker) => worker.status === "active");
 				const loadedBlocks = (Array.isArray(blockPayload) ? blockPayload : blockPayload.items ?? blockPayload.blocks ?? []).map((block) => ({
 					id: block.id ?? block.block_id,
 					label: `Block ${block.id ?? block.block_id}`,
@@ -78,10 +82,10 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 		try {
 			const numericBlockId = Number(blockId);
 			const url = isEdit
-				? `http://localhost:8000/api/tasks/${taskToEdit.id}`
-				: "http://localhost:8000/api/tasks";
+				? `${API_BASE_URL}/api/tasks/${taskToEdit.id}`
+				: `${API_BASE_URL}/api/tasks`;
 			const method = isEdit ? "PUT" : "POST";
-			const response = await fetch(url, {
+			const response = await authFetch(url, {
 				method,
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({
@@ -92,7 +96,10 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 					deadline: deadline ? `${deadline}T23:59:00` : null,
 				}),
 			});
-			if (!response.ok) throw new Error(`Unable to ${isEdit ? "update" : "create"} the task.`);
+			if (!response.ok) {
+				const errData = await response.json().catch(() => ({}));
+				throw new Error(errData.detail || `Unable to ${isEdit ? "update" : "create"} the task.`);
+			}
 			onSubmit(await response.json());
 			onClose();
 		} catch (submitError) {
@@ -104,7 +111,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 
 	return (
 		<div className="modal-backdrop" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", zIndex: "var(--z-modal-backdrop)", display: "grid", placeItems: "center", padding: "var(--space-4)" }}>
-			<div className="modal-card" style={{ background: "var(--color-card)", color: "var(--color-text-primary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-xl)", width: "100%", maxWidth: "550px", padding: "var(--space-6)", boxShadow: "var(--shadow-modal)" }}>
+			<div className="modal-card" style={{ background: "var(--color-card)", color: "var(--color-text-primary)", border: "1px solid var(--color-border)", borderRadius: "var(--radius-xl)", width: "min(700px, 95vw)", maxWidth: "700px", maxHeight: "90vh", overflowY: "auto", padding: "var(--space-6)", boxShadow: "var(--shadow-modal)" }}>
 				{error && <div role="alert" style={{ marginBottom: "var(--space-4)", color: "var(--color-danger, #b42318)" }}>{error}</div>}
 				<div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-5)" }}>
 					<h3 style={{ margin: 0, fontSize: "var(--fs-lg)", fontWeight: "var(--fw-bold)", letterSpacing: "-0.01em" }}>
@@ -133,7 +140,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 					</div>
 
 					{/* Grid Row: Block ID & Priority */}
-					<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-3)" }}>
+					<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "var(--space-4)", alignItems: "end" }}>
 						<div>
 							<label style={{ display: "block", fontSize: "var(--fs-xs)", fontWeight: "var(--fw-bold)", color: "var(--color-text-secondary)", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: "var(--space-2)" }}>
 								BLOCK ID
@@ -142,7 +149,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 								className="input-primary"
 								value={blockId}
 								onChange={(e) => setBlockId(e.target.value)}
-								style={{ width: "100%", padding: "var(--space-3)", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--color-text-primary)" }}
+								style={{ width: "100%", minHeight: "42px", padding: "0 var(--space-3)", borderRadius: "var(--radius-md)", border: "1px solid var(--color-border)", background: "var(--color-card)", color: "var(--color-text-primary)" }}
 							>
 								{blocks.map((blk) => (
 									<option key={blk.id} value={blk.id}>{blk.label}</option>
@@ -154,7 +161,7 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 							<label style={{ display: "block", fontSize: "var(--fs-xs)", fontWeight: "var(--fw-bold)", color: "var(--color-text-secondary)", letterSpacing: "0.05em", textTransform: "uppercase", marginBottom: "var(--space-2)" }}>
 								PRIORITY
 							</label>
-							<div style={{ display: "flex", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", overflow: "hidden" }}>
+							<div style={{ display: "flex", gap: "4px", padding: "4px", minHeight: "42px", alignItems: "center", border: "1px solid var(--color-border)", borderRadius: "var(--radius-md)", background: "var(--color-bg)" }}>
 								{["CRITICAL", "MEDIUM", "LOW"].map((p) => (
 									<button
 										key={p}
@@ -162,13 +169,15 @@ export default function CreateTaskModal({ onClose, onSubmit, taskToEdit = null }
 										onClick={() => setPriority(p)}
 										style={{
 											flex: 1,
-											padding: "var(--space-2) 0",
+											padding: "7px 8px",
 											fontSize: "11px",
 											fontWeight: "var(--fw-bold)",
 											border: "none",
+											borderRadius: "var(--radius-sm)",
 											background: priority === p ? (p === "CRITICAL" ? "#E53935" : p === "MEDIUM" ? "#F9A825" : "var(--color-success)") : "transparent",
 											color: priority === p ? "#FFFFFF" : "var(--color-text-secondary)",
 											cursor: "pointer",
+											whiteSpace: "nowrap",
 											transition: "background var(--transition-fast)",
 										}}
 									>

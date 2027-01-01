@@ -199,6 +199,22 @@ html.dark,
     cursor: pointer;
   }
 
+  button:disabled,
+  [role="button"][aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  [role="button"],
+  a[href],
+  select,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  input[type="button"],
+  summary {
+    cursor: pointer;
+  }
+
   input, textarea, select, button {
     font-family: inherit;
     font-size: inherit;
@@ -326,15 +342,38 @@ html.dark,
      -------------------------------------------------------------------- */
 
   .sidebar {
-    width: var(--sidebar-width);
-    height: 100vh;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border-right: none;
     background: var(--color-sidebar);
-    border-right: 1px solid var(--color-border);
     display: flex;
     flex-direction: column;
-    padding: var(--space-6) var(--space-4);
     position: sticky;
-    top: 0;
+    top: var(--topbar-height);
+    align-self: flex-start;
+    height: calc(100dvh - var(--topbar-height)) !important;
+    max-height: calc(100dvh - var(--topbar-height)) !important;
+    overflow: hidden;
+    flex-shrink: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: width 220ms ease, padding 220ms ease, opacity 180ms ease;
+  }
+
+  .sidebar.is-open {
+    width: var(--sidebar-width);
+    min-width: var(--sidebar-width);
+    padding: var(--space-6) var(--space-4);
+    border-right: 1px solid var(--color-border);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebar nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .sidebar-brand {
@@ -1132,6 +1171,8 @@ html.dark,
     border-radius: var(--radius-sm);
     font-size: var(--fs-sm);
     color: var(--color-text-primary);
+    cursor: pointer;
+    user-select: none;
     transition: background-color var(--transition-fast);
   }
 
@@ -1269,28 +1310,81 @@ html.dark,
     .sidebar {
       position: fixed;
       left: -100%;
+      top: var(--topbar-height);
+      bottom: 0;
+      width: var(--sidebar-width);
+      min-width: var(--sidebar-width);
+      padding: var(--space-4) var(--space-3);
+      border-right: 1px solid var(--color-border);
+      height: calc(100dvh - var(--topbar-height)) !important;
+      max-height: calc(100dvh - var(--topbar-height)) !important;
+      box-sizing: border-box;
+      opacity: 1;
+      pointer-events: auto;
       transition: left var(--transition-slow);
-      z-index: var(--z-sticky);
+      z-index: 950;
     }
     .sidebar.is-open {
       left: 0;
     }
+    .sidebar-backdrop {
+      position: fixed;
+      top: var(--topbar-height);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(15, 23, 42, 0.45);
+      z-index: 940;
+    }
     .grid-4 { grid-template-columns: repeat(2, 1fr); }
     .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    .header-search { width: 160px; }
+  }
+
+  @media (min-width: 1025px) {
+    .sidebar-backdrop {
+      display: none;
+    }
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .header-search {
+    width: 220px;
+  }
+
+  html, body {
+    overflow-x: clip;
   }
 
   @media (max-width: 768px) {
+    .app-header {
+      padding: 0 var(--space-3) !important;
+    }
+    .header-search,
+    .header-user-meta {
+      display: none !important;
+    }
     .grid-2, .grid-3, .grid-4 {
       grid-template-columns: 1fr;
     }
     .page-title { font-size: var(--fs-xl); }
-    .modal-card { max-width: 92vw; padding: var(--space-6); }
-    .table-responsive table { min-width: 640px; }
+    .modal-card { max-width: 94vw; padding: var(--space-5); }
+    .table-responsive table,
+    table.table { min-width: 600px; }
   }
 
   @media (max-width: 480px) {
     .card, .card-dashboard, .analytics-card { padding: var(--space-4); }
-    .btn-primary, .btn-secondary, .btn-danger, .btn-outline {
+    .profile-avatar-circle {
+      width: 96px !important;
+      height: 96px !important;
+      font-size: 2rem !important;
+    }
+    .modal-footer .btn-primary,
+    .modal-footer .btn-secondary {
       width: 100%;
     }
   }

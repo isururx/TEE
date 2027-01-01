@@ -1,13 +1,13 @@
-import React, { useRef, useState, useCallback } from "react";
+import React, { useRef, useState, useCallback, useEffect } from "react";
 import ImageUploadPage from "./ImageUploadPage.jsx";
 import DetectionResultPage from "./DetectionResultPage.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 const MAX_FILE_SIZE_MB = 10;
 const ACCEPTED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 // Point this at the FastAPI backend's prediction endpoint.
-const DETECTION_API_URL =
-  "http://localhost:8000/api/detection/detect";
+const DETECTION_API_URL = `${API_BASE_URL}/api/detection/detect`;
 
 function formatBytes(bytes) {
   if (!bytes) return "";
@@ -31,6 +31,32 @@ export default function DiseaseDetection({ onNavigate = () => {} }) {
   const [error, setError] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
+  const [blocks, setBlocks] = useState([]);
+  const [selectedBlockId, setSelectedBlockId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadBlocks() {
+      try {
+        const res = await authFetch(`${API_BASE_URL}/api/blocks`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : data.blocks ?? data.items ?? [];
+        if (active) {
+          setBlocks(list);
+          if (list.length > 0) {
+            setSelectedBlockId((prev) => prev || String(list[0].id));
+          }
+        }
+      } catch {
+        // Ignore non-blocking block dropdown load failure
+      }
+    }
+    loadBlocks();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const validateAndSetFile = useCallback((candidate) => {
     if (!candidate) return;
@@ -88,11 +114,11 @@ export default function DiseaseDetection({ onNavigate = () => {} }) {
     setError("");
 
     try {
-      const detection = await runDetection(file);
+      const detection = await runDetection(file, selectedBlockId);
       setResult(detection);
       setStage("result");
     } catch (err) {
-      setError("Analysis failed. Please try again.");
+      setError(err.message || "Analysis failed. Please try again.");
     } finally {
       setIsAnalyzing(false);
     }
@@ -152,6 +178,9 @@ export default function DiseaseDetection({ onNavigate = () => {} }) {
       error={error}
       fileInputRef={fileInputRef}
       isAnalyzing={isAnalyzing}
+      blocks={blocks}
+      selectedBlockId={selectedBlockId}
+      onBlockChange={setSelectedBlockId}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
@@ -166,62 +195,36 @@ export default function DiseaseDetection({ onNavigate = () => {} }) {
 
 /**
  * runDetection
- * Sends the image to the FastAPI backend's CNN model and returns the
- * parsed result. Falls back to a mock response if the backend isn't
- * reachable yet — remove the catch/mock once DETECTION_API_URL is live,
- * or shape the mapping below to match your actual API response.
+ * Sends the image and optional plantation block_id to the authenticated FastAPI
+ * detection endpoint and returns the parsed prediction result.
  */
-async function runDetection(file) {
-  try {
-    const formData = new FormData();
-    formData.append("image", file);
-
-    const res = await fetch(DETECTION_API_URL, {
-      method: "POST",
-      body: formData,
-    });
-    if (!res.ok) throw new Error("Request failed");
-
-    const data = await res.json();
-    // Adjust this mapping to match the FastAPI response schema.
-    return {
-      isHealthy: data.is_healthy,
-      diseaseName: data.disease_name,
-      confidence: Math.round(data.confidence * 100) / 1,
-      severity: data.severity,
-      description: data.description,
-      recommendations: data.recommendations ?? [],
-    };
-  } catch (err) {
-    // ---- Mock fallback so the UI is demoable without the backend ----
-    await new Promise((resolve) => setTimeout(resolve, 1400));
-    const isHealthy = Math.random() > 0.5;
-    return isHealthy
-      ? {
-        isHealthy: true,
-        diseaseName: "Healthy Leaf",
-        confidence: 96,
-        severity: "Low",
-        description:
-          "No visible signs of disease. Leaf color, texture, and vein pattern are within normal range.",
-        recommendations: [
-          "Continue routine monitoring during the next inspection cycle.",
-          "Maintain current fertilization and irrigation schedule.",
-        ],
-      }
-      : {
-        isHealthy: false,
-        diseaseName: "Blister Blight",
-        confidence: 89,
-        severity: "Moderate",
-        description:
-          "Translucent, blister-like spots detected consistent with blister blight, common in high-humidity conditions.",
-        recommendations: [
-          "Isolate and prune affected shoots to limit spread.",
-          "Apply a copper-based fungicide as per estate protocol.",
-          "Improve field drainage and canopy airflow to reduce humidity.",
-          "Re-scan the block in 7 days to track progression.",
-        ],
-      };
+async function runDetection(file, blockId) {
+  const formData = new FormData();
+  formData.append("image", file);
+  if (blockId) {
+    formData.append("block_id", String(blockId));
   }
+
+  const res = await authFetch(DETECTION_API_URL, {
+    method: "POST",
+    body: formData,
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) {
+      throw new Error("Your login session expired or is missing. Please log in again.");
+    }
+    throw new Error(data.detail || "Disease analysis request failed.");
+  }
+
+  return {
+    detectionId: data.detection_id,
+    isHealthy: data.is_healthy,
+    diseaseName: data.disease_name,
+    confidence: Math.round((Number(data.confidence) || 0) * 100),
+    severity: data.severity,
+    description: data.description,
+    recommendations: data.recommendations ?? [],
+  };
 }

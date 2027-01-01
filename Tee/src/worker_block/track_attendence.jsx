@@ -5,6 +5,7 @@ import Footer from "../common components/footer.jsx";
 import RoleSidebar from "../common components/sidebars/RoleSidebar.jsx";
 import AddAttendanceModal from "./add_attendance.jsx";
 import WorkerProfileForm from "./worker_profile_form.jsx";
+import { API_BASE_URL, authFetch } from "../services/authFetch.js";
 
 function getInitials(name) {
 	return (name ?? "?").split(" ").map((part) => part[0]).join("").slice(0, 2).toUpperCase();
@@ -55,8 +56,8 @@ export default function TrackAttendance({ onNavigate = () => {} }) {
 			setError("");
 			try {
 				const [attendanceResponse, metricsResponse] = await Promise.all([
-					fetch(`http://localhost:8000/api/attendance?${query.toString()}`, { signal: controller.signal }),
-					fetch(`http://localhost:8000/api/attendance/metrics?target_date=${encodeURIComponent(selectedDate)}`, { signal: controller.signal }),
+					authFetch(`${API_BASE_URL}/api/attendance?${query.toString()}`, { signal: controller.signal }),
+					authFetch(`${API_BASE_URL}/api/attendance/metrics?target_date=${encodeURIComponent(selectedDate)}`, { signal: controller.signal }),
 				]);
 				if (!attendanceResponse.ok || !metricsResponse.ok) throw new Error("Unable to load attendance data.");
 				const attendancePayload = await attendanceResponse.json();

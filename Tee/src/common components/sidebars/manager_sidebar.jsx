@@ -7,11 +7,14 @@ import {
   CheckSquare,
   Clock,
   Package,
+  PackageSearch,
+  ClipboardList,
   Truck,
   Camera,
   Settings,
   Leaf,
   User,
+  FileSpreadsheet,
 } from "lucide-react";
 
 export default function ManagerSidebar({
@@ -25,6 +28,11 @@ export default function ManagerSidebar({
       items: [
         { key: "dashboard", label: "Manager Dashboard", icon: LayoutDashboard },
         { key: "analytics", label: "State Analytics", icon: BarChart3 },
+        { key: "yieldProductivity", label: "Yield & Productivity", icon: BarChart3 },
+        { key: "inventoryAnalytics", label: "Inventory Analytics", icon: PackageSearch },
+        { key: "workerPerformance", label: "Worker Performance", icon: ClipboardList },
+        { key: "blockHealth", label: "Block Health Overview", icon: Map },
+        { key: "exportReports", label: "Exportable Reports", icon: FileSpreadsheet },
       ],
     },
     {
@@ -44,12 +52,6 @@ export default function ManagerSidebar({
         { key: "detection", label: "Disease Detection", icon: Camera },
       ],
     },
-    {
-      label: "Account Settings",
-      items: [
-        { key: "profile", label: "My Profile", icon: User },
-      ],
-    },
   ];
 
   return (
@@ -64,11 +66,6 @@ export default function ManagerSidebar({
         flexShrink: 0,
       }}
     >
-      <div className="sidebar-brand" style={{ padding: "var(--space-4) var(--space-6)" }}>
-        <Leaf className="icon" size={20} color="var(--color-primary)" />
-        <span style={{ fontWeight: 700 }}>TEE Manager</span>
-      </div>
-
       <div
         style={{
           padding: "var(--space-2) var(--space-6) var(--space-4)",

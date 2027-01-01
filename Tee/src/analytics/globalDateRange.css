@@ -1,0 +1,57 @@
+.global-date-range {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface, var(--color-card, #fff));
+}
+.global-date-range > label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 150px;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.global-date-range input,
+.global-date-range select {
+  min-height: 39px;
+  padding: 7px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+.global-date-range-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.global-date-range-actions button {
+  min-height: 39px;
+  padding: 8px 14px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.global-date-range-actions button.secondary {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+.global-date-range-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.global-date-range-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #b42318;
+  font-size: var(--fs-xs);
+}
+@media (max-width: 680px) {
+  .global-date-range { align-items: stretch; flex-direction: column; }
+  .global-date-range > label { min-width: 0; }
+  .global-date-range-actions button { flex: 1; }
+}

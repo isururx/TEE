@@ -1,0 +1,128 @@
+.export-reports-shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+.export-reports-layout { display: flex; flex: 1; min-width: 0; }
+.export-reports-main {
+  flex: 1;
+  min-width: 0;
+  padding: 26px;
+  color: var(--color-text-primary);
+}
+.export-reports-heading { margin-bottom: 22px; }
+.export-reports-heading h1 { margin: 0 0 7px; font-size: var(--fs-2xl); }
+.export-reports-heading p,
+.export-reports-section-title span,
+.export-reports-info p { color: var(--color-text-secondary); font-size: var(--fs-sm); line-height: 1.6; }
+.export-reports-panel,
+.export-reports-info {
+  padding: 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface, var(--color-card, #fff));
+}
+.export-reports-section-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.export-reports-section-title h2,
+.export-reports-info h2 { margin: 0; font-size: var(--fs-lg); }
+.export-reports-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.export-reports-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--color-text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.export-reports-form-grid input,
+.export-reports-form-grid select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 400;
+}
+.export-reports-period-note {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  font-size: var(--fs-sm);
+}
+.export-reports-period-note span { color: var(--color-text-secondary); }
+.export-reports-format { margin-top: 24px; }
+.export-reports-format h3 { margin: 0 0 11px; font-size: var(--fs-md); }
+.export-reports-format-options { display: flex; flex-wrap: wrap; gap: 12px; }
+.export-reports-format-options button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 190px;
+  padding: 13px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+.export-reports-format-options button.selected {
+  border: 2px solid var(--color-primary);
+  padding: 12px 15px;
+}
+.export-reports-format-options span { display: flex; flex-direction: column; gap: 3px; }
+.export-reports-format-options small { color: var(--color-text-secondary); font-size: var(--fs-xs); }
+.export-reports-actions { display: flex; justify-content: flex-end; margin-top: 22px; }
+.export-reports-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 10px 17px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.export-reports-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.export-reports-spin { animation: export-reports-rotate 1s linear infinite; }
+@keyframes export-reports-rotate { to { transform: rotate(360deg); } }
+.export-reports-message {
+  margin-top: 18px;
+  padding: 11px 13px;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+}
+.export-reports-message.error { background: #fde7e9; color: #92212c; }
+.export-reports-message.success { background: #e6f5eb; color: #176b36; }
+.export-reports-info { margin-top: 18px; }
+.export-reports-info p:last-child { margin-bottom: 0; }
+@media (max-width: 760px) {
+  .export-reports-main { padding: 15px; }
+  .export-reports-form-grid { grid-template-columns: 1fr; }
+  .export-reports-section-title { align-items: flex-start; flex-direction: column; }
+  .export-reports-actions button { width: 100%; }
+}
