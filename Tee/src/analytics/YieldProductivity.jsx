@@ -89,7 +89,7 @@ export default function YieldProductivity({ onNavigate = () => {} }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  
+
   useEffect(() => {
     saveGlobalDateRange(appliedFilters);
     let active = true;

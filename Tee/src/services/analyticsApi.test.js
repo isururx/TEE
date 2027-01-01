@@ -62,7 +62,7 @@ test("frequency request sends bearer token and selected filters", async () => {
 
   assert.equal(
     requestedUrl,
-    "http://127.0.0.1:8000/api/analytics/disease-frequency-by-block?start_date=2026-11-01&end_date=2026-11-27&block_id=2",
+    "/api/analytics/disease-frequency-by-block?start_date=2026-11-01&end_date=2026-11-27&block_id=2",
   );
   assert.equal(requestedOptions.method, "GET");
   assert.equal(requestedOptions.headers.Authorization, "Bearer test-access-token");
